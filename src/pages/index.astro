@@ -363,40 +363,38 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
 
     <!-- ───────── CONTACTO ───────── -->
     <section id="contacto" class="section contact">
-      <div class="wrap contact-grid">
-        <div class="contact-card reveal">
-          <p class="eyebrow">Contacto</p>
-          <h2>¿Lista para tu <em>nuevo look</em>?</h2>
-          <ul class="contact-list">
-            <li>
-              <span class="c-ic"><Icon name="whatsapp" size={18} /></span>
-              <a href={wa('¡Hola Betsy! ✨')} target="_blank" rel="noopener">{s.phone}</a>
-            </li>
-            <li>
-              <span class="c-ic"><Icon name="instagram" size={18} /></span>
-              <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener">@{s.instagram}</a>
-            </li>
-            <li><span class="c-ic"><Icon name="mail" size={18} /></span> <a href={`mailto:${s.email}`}>{s.email}</a></li>
-          </ul>
-          <h3 class="hours-title"><Icon name="clock" /> Horario</h3>
-          <dl class="hours" data-hours>
-            {
-              hourRows.map((h) => (
-                <div data-wd={String(h.weekday)} class:list={[{ closed: !h.enabled }]}>
-                  <dt>{WEEKDAYS[h.weekday]}</dt>
-                  <dd>{h.enabled ? `${h.open_time.slice(0, 5)} – ${h.close_time.slice(0, 5)}` : 'Cerrado'}</dd>
-                </div>
-              ))
-            }
-          </dl>
-          <SpecialHours whatsapp={s.whatsapp} />
-        </div>
-        <div class="map reveal" data-delay="1">
-          <iframe
-            title={`Mapa de ${s.city}`}
-            src={`https://www.google.com/maps?q=${encodeURIComponent(`${s.city}, ${s.region}, Colombia`)}&output=embed`}
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div class="wrap">
+        <div class="contact-card contact-grid reveal">
+          <div class="contact-intro">
+            <p class="eyebrow">Contacto</p>
+            <h2>¿Lista para tu <em>nuevo look</em>?</h2>
+            <p class="lead contact-lead">Escríbeme y cuadramos tu cita. Atiendo en {s.city}{s.home_service && ' y también a domicilio'}.</p>
+            <ul class="contact-list">
+              <li>
+                <span class="c-ic"><Icon name="whatsapp" size={18} /></span>
+                <a href={wa('¡Hola Betsy! ✨')} target="_blank" rel="noopener">{s.phone}</a>
+              </li>
+              <li>
+                <span class="c-ic"><Icon name="instagram" size={18} /></span>
+                <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener">@{s.instagram}</a>
+              </li>
+              <li><span class="c-ic"><Icon name="mail" size={18} /></span> <a href={`mailto:${s.email}`}>{s.email}</a></li>
+            </ul>
+          </div>
+          <div class="contact-hours">
+            <h3 class="hours-title"><Icon name="clock" /> Horario</h3>
+            <dl class="hours" data-hours>
+              {
+                hourRows.map((h) => (
+                  <div data-wd={String(h.weekday)} class:list={[{ closed: !h.enabled }]}>
+                    <dt>{WEEKDAYS[h.weekday]}</dt>
+                    <dd>{h.enabled ? `${h.open_time.slice(0, 5)} – ${h.close_time.slice(0, 5)}` : 'Cerrado'}</dd>
+                  </div>
+                ))
+              }
+            </dl>
+            <SpecialHours whatsapp={s.whatsapp} />
+          </div>
         </div>
       </div>
     </section>
@@ -1796,8 +1794,26 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
   /* ───────── CONTACTO ───────── */
   .contact-grid {
     display: grid;
-    grid-template-columns: 1fr 1.1fr;
-    gap: 1.25rem;
+    grid-template-columns: 1fr 1.05fr;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+  .contact-intro,
+  .contact-hours {
+    min-width: 0;
+  }
+  .contact-lead {
+    margin-top: 1rem;
+    max-width: 34ch;
+  }
+  @media (min-width: 901px) {
+    .contact-intro {
+      position: sticky;
+      top: 7rem;
+    }
+  }
+  .contact-hours :global(.sh) {
+    margin-top: 1.25rem;
   }
   .contact-card {
     padding: clamp(2rem, 4vw, 3rem);
@@ -1809,7 +1825,7 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
   .contact-list {
     list-style: none;
     padding: 0;
-    margin: 1.5rem 0 2rem;
+    margin: 1.5rem 0 0;
     display: grid;
     gap: 0.7rem;
   }
@@ -1897,20 +1913,6 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
   }
   .hours .today dd {
     color: inherit;
-  }
-  .map {
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    min-height: 420px;
-    background: var(--sand);
-    box-shadow: var(--shadow);
-  }
-  .map iframe {
-    width: 100%;
-    height: 100%;
-    min-height: 420px;
-    border: 0;
-    filter: sepia(0.25) saturate(0.85);
   }
 
   /* ───────── CTA FINAL ───────── */
