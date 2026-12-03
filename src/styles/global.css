@@ -61,6 +61,13 @@
   --cocoa-2: #4a372e;
   --muted: #6b584e;
   --white: #fffaf4;
+  /* Fijos: no cambian con el tema. Texto sobre arcilla, salvia o fotos (--paper), tinta sobre claros (--ink),
+     y la arcilla como relleno con texto claro encima (--clay-fill, --clay-deep-fill). */
+  --paper: #fffaf4;
+  --ink: #2a1c16;
+  --clay-fill: #b8603f;
+  --clay-deep-fill: #8f4429;
+  color-scheme: light;
 
   --bg: var(--cream);
   --fg: var(--cocoa);
@@ -79,6 +86,60 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease: var(--ease-out);
   --wrap: min(1180px, 100% - 2.5rem);
+}
+
+/* ───────── Modo oscuro ─────────
+   Sigue al sistema, salvo que la persona elija con el botón del header (lo fija /theme.js en html[data-theme]
+   y lo guarda en localStorage). Se invierten fondo y texto; la arcilla sube de luz para leerse sobre oscuro.
+   Vale también para el panel de administración. */
+html[data-theme='dark'] {
+  --cream: #17100c;
+  --cream-2: #1f1611;
+  --sand: #35261e;
+  --clay: #dc8b68;
+  --clay-deep: #e8a98b;
+  --blush: #ebbfa9;
+  --sage: #9aa884;
+  --sage-soft: #2c3324;
+  --cocoa: #f3e9dd;
+  --cocoa-2: #d8c7b8;
+  --muted: #b09d91;
+  --white: #231813;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 30px 80px -30px rgb(0 0 0 / 0.75);
+  color-scheme: dark;
+}
+/* Los paneles que ya eran oscuros (pie, sección a domicilio, menú y avisos del panel) conservan su paleta original sobre la página oscura. */
+html[data-theme='dark'] :is(.footer, .home-sec, .a-side, .a-tabs, .toast, .cover) {
+  --cream: #f7f0e7;
+  --cream-2: #f0e5d8;
+  --sand: #e6d3bd;
+  --clay: #b8603f;
+  --clay-deep: #8f4429;
+  --sage: #7d8a68;
+  --sage-soft: #d9dccb;
+  --cocoa: #2a1c16;
+  --cocoa-2: #4a372e;
+  --muted: #6b584e;
+  --white: #fffaf4;
+  --line: color-mix(in oklab, var(--cocoa) 14%, transparent);
+}
+html[data-theme='dark'] .notice.ok {
+  background: #2c3524;
+}
+html[data-theme='dark'] .notice.error {
+  background: #4a1f1a;
+  color: #f8cfc7;
+}
+html[data-theme='dark'] body::before {
+  opacity: 0.07;
+}
+/* Al cambiar de tema, los colores cruzan juntos en vez de saltar (lo activa el botón por un instante). */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, fill 0.3s ease, stroke 0.3s ease !important;
 }
 
 *,
@@ -203,7 +264,7 @@ p {
 
 ::selection {
   background: var(--clay-ink);
-  color: var(--white);
+  color: var(--paper);
 }
 
 /* Variante para fondos oscuros */
@@ -231,7 +292,7 @@ section {
 /* ───────── Botones ───────── */
 .btn {
   --b-bg: var(--cocoa);
-  --b-fg: var(--white);
+  --b-fg: var(--cream);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -274,11 +335,12 @@ section {
 }
 .btn-clay {
   --b-bg: var(--clay-ink);
+  --b-fg: var(--paper);
   box-shadow: 0 10px 24px -14px rgb(143 68 41 / 0.9);
 }
 .btn-clay:hover,
 .btn-clay:active {
-  --b-bg: var(--clay-deep);
+  --b-bg: var(--clay-deep-fill);
 }
 .btn-ghost {
   --b-bg: transparent;
@@ -289,8 +351,8 @@ section {
   --b-bg: var(--white);
 }
 .btn-light {
-  --b-bg: var(--white);
-  --b-fg: var(--cocoa);
+  --b-bg: var(--paper);
+  --b-fg: var(--ink);
 }
 .btn svg {
   width: 18px;
@@ -327,7 +389,7 @@ section {
   top: -100px;
   z-index: 200;
   background: var(--cocoa);
-  color: var(--white);
+  color: var(--cream);
   padding: 0.7rem 1rem;
   border-radius: 10px;
 }

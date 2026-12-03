@@ -416,7 +416,7 @@ const gReady = googleConfigured();
   .drop:hover,
   .drop.over {
     border-color: var(--clay);
-    background: #fbefe6;
+    background: color-mix(in oklab, var(--clay) 10%, var(--white));
   }
   .drop:has(input:focus-visible) {
     outline: 2.5px solid var(--clay);
@@ -490,7 +490,7 @@ const gReady = googleConfigured();
     padding: 0.2rem 0.6rem;
     border-radius: 999px;
     background: var(--cocoa);
-    color: var(--white);
+    color: var(--cream);
     font-size: var(--t-xs);
     font-weight: 700;
   }
@@ -500,7 +500,7 @@ const gReady = googleConfigured();
     top: 0.5rem;
   }
   .del {
-    --b-bg: rgb(255 250 244 / 0.92);
+    --b-bg: var(--paper);
     --b-fg: #a83a26;
     border-color: transparent;
     opacity: 0;

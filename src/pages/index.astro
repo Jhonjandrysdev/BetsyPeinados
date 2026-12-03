@@ -749,8 +749,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     box-shadow: 0 18px 40px -22px rgb(42 28 22 / 0.7);
   }
   .ribbon.back {
-    background: var(--clay);
-    color: color-mix(in oklab, var(--white) 90%, transparent);
+    background: var(--clay-fill);
+    color: color-mix(in oklab, var(--paper) 90%, transparent);
     transform: translateY(-50%) rotate(1.9deg);
   }
   .track {
@@ -871,8 +871,16 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
       transform: rotate(0deg);
     }
   }
+  /* En oscuro la mancha de la esquina baja de intensidad para no competir con el texto. */
+  :global(html[data-theme='dark']) .service::before {
+    background: color-mix(in oklab, var(--blush) 14%, var(--white));
+  }
+  :global(html[data-theme='dark']) .service:hover::before,
+  :global(html[data-theme='dark']) .service:focus-within::before {
+    background: color-mix(in oklab, var(--blush) 20%, var(--white));
+  }
   .service.featured {
-    background: linear-gradient(160deg, #fff7ef, #f6e6d7);
+    background: linear-gradient(160deg, var(--white), color-mix(in oklab, var(--blush) 22%, var(--white)));
   }
   .service-top {
     display: flex;
@@ -1272,7 +1280,7 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     aspect-ratio: 3 / 4;
     display: grid;
     place-items: end start;
-    color: var(--white);
+    color: var(--paper);
   }
   .ph svg {
     position: absolute;
@@ -1367,8 +1375,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     transition: background-color 0.25s, color 0.25s, transform 0.3s var(--ease);
   }
   .lb-btn:hover {
-    background: var(--clay);
-    color: var(--white);
+    background: var(--clay-fill);
+    color: var(--paper);
     transform: scale(1.08);
   }
   .lb-close {
@@ -1617,8 +1625,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     height: 58px;
     margin: 0 auto 1.3rem;
     border-radius: 50%;
-    background: var(--clay);
-    color: var(--white);
+    background: var(--clay-fill);
+    color: var(--paper);
     box-shadow: 0 0 0 8px var(--cream), 0 12px 24px -10px rgb(143 68 41 / 0.8);
     transition: transform 0.5s var(--ease), box-shadow 0.4s;
   }
@@ -1812,8 +1820,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     transition: background-color 0.3s, color 0.3s, transform 0.4s var(--ease);
   }
   .contact-list li:hover .c-ic {
-    background: var(--clay);
-    color: var(--white);
+    background: var(--clay-fill);
+    color: var(--paper);
     transform: rotate(-8deg) scale(1.05);
   }
   .contact-list a {
@@ -1869,8 +1877,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     margin-left: 0.6rem;
     padding: 0.12rem 0.55rem;
     border-radius: 999px;
-    background: var(--clay);
-    color: var(--white);
+    background: var(--clay-fill);
+    color: var(--paper);
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.1em;
@@ -1909,8 +1917,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     text-align: center;
     padding: clamp(3.2rem, 8vw, 6rem) clamp(1.5rem, 6vw, 4.5rem);
     border-radius: 48px;
-    background: linear-gradient(135deg, var(--clay-ink), var(--clay-deep));
-    color: var(--white);
+    background: linear-gradient(135deg, var(--clay-ink), var(--clay-deep-fill));
+    color: var(--paper);
   }
   .f-blob {
     position: absolute;
@@ -1979,12 +1987,12 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
   }
   .btn-outline-light {
     --b-bg: transparent;
-    --b-fg: var(--white);
+    --b-fg: var(--paper);
     border-color: rgb(255 255 255 / 0.5);
   }
   .btn-outline-light:hover {
     --b-bg: rgb(255 255 255 / 0.14);
-    border-color: var(--white);
+    border-color: var(--paper);
   }
 
   /* ───────── RESPONSIVE ───────── */
