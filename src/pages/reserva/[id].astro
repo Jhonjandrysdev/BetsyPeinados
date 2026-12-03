@@ -1,4 +1,5 @@
 ---
+import { waUrl } from '../../lib/walink';
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Icon from '../../components/Icon.astro';
@@ -14,7 +15,7 @@ const appt = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.t
 if (!appt) return Astro.redirect('/reservar', 303);
 
 // La clienta sube el comprobante del abono desde esta misma página.
-let upMsg = Astro.url.searchParams.has('subido') ? '¡Comprobante recibido! Betsy lo revisa y te confirma la cita aquí y por WhatsApp.' : '';
+let upMsg = Astro.url.searchParams.has('subido') ? '¡Comprobante recibido! Te abrimos WhatsApp para que se lo envíes a Betsy.' : '';
 let upErr = false;
 if (Astro.request.method === 'POST') {
   upErr = true;
@@ -55,12 +56,28 @@ const gcal = `https://calendar.google.com/calendar/render?${new URLSearchParams(
   location: s.address,
   details: `Cita en ${s.business_name}. WhatsApp: +${s.whatsapp}`,
 })}`;
-const wa = `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(
-  pending
-    ? `¡Hola Betsy! Soy ${appt.customer_name}. Aparté ${appt.service_name} para el ${prettyDate(appt.starts_at)} a las ${prettyTime(appt.starts_at)} (reserva #${appt.id.slice(0, 8).toUpperCase()}). ` +
-        `Te envío el comprobante del abono del ${DEPOSIT_PCT}%${deposit ? ` (${formatCOP(deposit)})` : ''} ✨`
-    : `¡Hola Betsy! Soy ${appt.customer_name}. Tengo cita de ${appt.service_name} para el ${prettyDate(appt.starts_at)} a las ${prettyTime(appt.starts_at)} ✨`,
-)}`;
+// Sin WhatsApp automático: la clienta le manda a Betsy, desde su propio WhatsApp, la cita completa
+// y el enlace al comprobante (un toque: abre el chat de Betsy con el mensaje escrito).
+const origin = Astro.url.origin;
+const firstName = appt.customer_name.split(' ')[0];
+const lines = [
+  `¡Hola Betsy! 👋 Soy ${appt.customer_name} y acabo de reservar en la web ✨`,
+  '',
+  `💇‍♀️ Servicio: ${appt.service_name}`,
+  `📅 Fecha: ${prettyDate(appt.starts_at)}`,
+  `⏰ Hora: ${prettyTime(appt.starts_at)}`,
+  appt.home_service && appt.home_address ? `🏡 Domicilio: ${appt.home_address}` : null,
+  appt.hair_length ? `📏 Largo: ${hairLabel(appt.hair_length)}` : null,
+  price != null ? `💰 Valor${resumen.exacto ? '' : ' desde'}: ${formatCOP(price)}` : null,
+  deposit ? `💳 Abono (${DEPOSIT_PCT}%): ${formatCOP(deposit)}` : null,
+  `🔖 Reserva #${appt.id.slice(0, 8).toUpperCase()}`,
+  '',
+  hasReceipt ? `🧾 Comprobante del abono: ${origin}/reserva/${appt.id}/comprobante` : '¿Me confirmas mi reserva? 🙏 Quedo atenta al valor y a los datos para el abono 💖',
+].filter((l) => l !== null);
+const wa = waUrl(
+  s.whatsapp,
+  pending ? lines.join('\n') : `¡Hola Betsy! 👋 Soy ${firstName}. Tengo cita de ${appt.service_name} para el ${prettyDate(appt.starts_at)} a las ${prettyTime(appt.starts_at)} ✨`,
+);
 const cancelled = appt.status === 'cancelada';
 
 // Talón del boleto: día y mes en hora de Colombia
@@ -96,17 +113,17 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
   <main id="contenido" class="wrap ok">
     <div class="intro">
       <div class:list={['seal', { off: cancelled, wait: pending }]} aria-hidden="true"><Icon name={cancelled ? 'close' : pending ? 'clock' : 'check'} size={30} /></div>
-      <h1>{cancelled ? 'Esta cita fue cancelada' : pending ? <>¡Tu cupo está <em>apartado</em>!</> : <>¡Tu cita está <em>confirmada</em>!</>}</h1>
+      <h1>{cancelled ? 'Esta cita fue cancelada' : pending ? <>Confirma tu reserva <em>con Betsy</em></> : <>¡Tu cita está <em>confirmada</em>!</>}</h1>
       <p class="lead">
         {
           cancelled
             ? released
-              ? 'Tu cupo se liberó porque no recibimos el comprobante del abono a tiempo. Si aún quieres tu cita, agenda un nuevo horario o escríbeme por WhatsApp.'
+              ? 'Este cupo se liberó. Si aún quieres tu cita, agenda un nuevo horario o escríbeme por WhatsApp.'
               : 'Si quieres reprogramar, agenda un nuevo horario.'
             : pending
               ? hasReceipt
                 ? `Gracias, ${appt.customer_name.split(' ')[0]}. Ya recibimos tu comprobante: Betsy lo revisa y esta página cambia sola cuando confirme tu cita.`
-                : `Gracias, ${appt.customer_name.split(' ')[0]}. Transfiere el abono del ${DEPOSIT_PCT}%${deposit ? ` (${formatCOP(deposit)})` : ''} y sube el comprobante para confirmar tu cita.`
+                : `Gracias, ${appt.customer_name.split(' ')[0]}. Tu horario quedó separado: envíale tu reserva a Betsy por WhatsApp con el botón verde y ella te confirma el valor y los datos para el abono.`
               : `Gracias, ${appt.customer_name.split(' ')[0]}. Te espero para dejarte espectacular.`
         }
       </p>
@@ -114,77 +131,11 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
 
 
     {
-      pending && (
-        <section class="pay" aria-labelledby="pay-t">
-          {upMsg && (
-            <p class:list={['notice', upErr ? 'error' : 'ok']} role="status">
-              {upMsg}
-            </p>
-          )}
-          {!hasReceipt && appt.receipt_rejected_reason && (
-            <p class="notice error" role="alert">
-              Betsy no pudo validar tu comprobante: <b>{appt.receipt_rejected_reason}</b>. Súbelo de nuevo para confirmar tu cita.
-            </p>
-          )}
-          {!hasReceipt && (
-            <>
-              {plazo && (
-                <p class="pay-deadline" role="note">
-                  <Icon name="clock" size={16} />
-                  {queda ? (
-                    <span>
-                      Te quedan <b>{queda}</b> para enviar el comprobante (hasta el {prettyDate(plazo.toISOString()).toLowerCase()} a las {prettyTime(plazo.toISOString())}). Después el cupo se libera.
-                    </span>
-                  ) : (
-                    <span>El plazo para enviar el comprobante ya venció y el cupo se liberará en unos minutos. Si ya transferiste, súbelo ahora o escríbeme por WhatsApp.</span>
-                  )}
-                </p>
-              )}
-              <p class="pay-step">Paso 1 · Transfiere</p>
-              <p class="pay-txt">
-                Escanea el QR o usa la llave desde Nequi, Bancolombia, Daviplata o tu banco. Escribe <b>{code}</b> en la descripción.
-              </p>
-              <div class:list={['pay-grid', { noqr: !qr }]}>
-                {qr && <img class="pay-qr" src={qr} alt="Código QR para transferir el abono" width="160" height="160" />}
-                <div class="pay-data">
-                  <div>
-                    <p class="pay-lbl">Valor a transferir ({DEPOSIT_PCT}%)</p>
-                    <p id="pay-t" class="pay-amount">{deposit ? formatCOP(deposit) : `${DEPOSIT_PCT}% del valor`}</p>
-                    {!deposit && <p class="pay-hint">Betsy te confirma el valor exacto por WhatsApp.</p>}
-                  </div>
-                  {s.pay_key ? (
-                    <div>
-                      <p class="pay-lbl">{s.pay_bank ? `Llave · ${s.pay_bank}` : 'Llave Bre-B'}</p>
-                      <div class="pay-key">
-                        <code data-key>{s.pay_key}</code>
-                        <button type="button" class="btn btn-ghost btn-sm" data-copy>
-                          Copiar
-                        </button>
-                      </div>
-                      {s.pay_holder && <p class="pay-lbl">A nombre de {s.pay_holder}</p>}
-                    </div>
-                  ) : (
-                    !qr && <p class="pay-hint">Betsy te comparte los datos para transferir por WhatsApp.</p>
-                  )}
-                </div>
-              </div>
-              <p class="pay-step step2">Paso 2 · Sube el comprobante</p>
-              <form method="post" enctype="multipart/form-data" class="pay-up" data-up>
-                <label class="btn btn-clay pay-file">
-                  <Icon name="upload" /> <span data-file-label>Adjuntar comprobante</span>
-                  <input type="file" name="receipt" accept="image/*,application/pdf" required data-file />
-                </label>
-              </form>
-              <p class="pay-hint center" data-up-msg role="status" aria-live="polite">
-                Foto o PDF de la transferencia. También puedes enviarlo por WhatsApp.
-              </p>
-            </>
-          )}
-          {hasReceipt && (
-            <p class="pay-wait">
-              <span class="dot" aria-hidden="true" /> Comprobante en revisión. No cierres esta página si quieres ver la confirmación al instante.
-            </p>
-          )}
+      pending && hasReceipt && (
+        <section class="pay">
+          <p class="pay-wait">
+            <span class="dot" aria-hidden="true" /> Comprobante en revisión. Esta página cambia sola cuando Betsy confirme tu cita.
+          </p>
         </section>
       )
     }
@@ -219,16 +170,37 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
           {price != null && <div><dt>{resumen.exacto ? 'Valor' : 'Valor desde'}</dt><dd>{formatCOP(price)}{travel > 0 && <small class="t-sub">incluye desplazamiento {formatCOP(travel)}</small>}</dd></div>}
           {resumen.abono && <div><dt>{resumen.abono === 'pagado' ? 'Abono pagado' : 'Abono a pagar'}</dt><dd>{formatCOP(deposit)}</dd></div>}
           {saldo != null && <div><dt>Saldo el día de la cita</dt><dd>{formatCOP(saldo)}</dd></div>}
-          {pending && <div><dt>Estado</dt><dd>{hasReceipt ? 'Comprobante en revisión' : 'Esperando abono'}</dd></div>}
+          {pending && <div><dt>Estado</dt><dd>{hasReceipt ? 'Comprobante en revisión' : 'Por confirmar con Betsy'}</dd></div>}
           <div><dt>A nombre de</dt><dd>{appt.customer_name}</dd></div>
         </dl>
       </div>
     </article>
+    {
+      pending && (
+        <aside class="pin" aria-labelledby="pin-t" data-pin data-auto={upMsg && !upErr && hasReceipt ? '1' : undefined}>
+          <p class="pin-head">
+            <span class="pin-ico" aria-hidden="true"><Icon name="whatsapp" size={18} /></span>
+            <span id="pin-t" class="pin-t">{hasReceipt ? 'Envíale tu comprobante a Betsy' : 'Confirma tu reserva con Betsy'}</span>
+          </p>
+          <p class="pin-sub">Se abre WhatsApp con los datos de tu reserva ya escritos. Solo tienes que enviarlo.</p>
+          <div class="pin-acts">
+            <a class="btn btn-wa-big" href={wa} target="_blank" rel="noopener" data-send-betsy>
+              <Icon name="whatsapp" /> {hasReceipt ? 'Enviar a Betsy' : 'Confirmar por WhatsApp'}
+            </a>
+            {hasReceipt && (
+              <button type="button" class="btn btn-ghost pin-photo" data-share-photo data-src={`/reserva/${appt.id}/comprobante`} hidden>
+                Enviar también la foto
+              </button>
+            )}
+          </div>
+        </aside>
+      )
+    }
 
     {
       !cancelled && (
         <div class="cta">
-          <a class="btn btn-clay" href={wa} target="_blank" rel="noopener"><Icon name="whatsapp" /> {pending && !hasReceipt ? 'Enviar comprobante por WhatsApp' : 'Escribir por WhatsApp'}</a>
+          {!pending && <a class="btn btn-clay" href={wa} target="_blank" rel="noopener"><Icon name="whatsapp" /> Escribir por WhatsApp</a>}
           <a class="btn btn-ghost" href={gcal} target="_blank" rel="noopener"><Icon name="google" /> Google Calendar</a>
           <a class="btn btn-ghost" href={icsHref} download={`cita-betsy-${code.toLowerCase()}.ics`}><Icon name="calendar" /> Descargar .ics</a>
         </div>
@@ -306,6 +278,30 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
     msg.textContent = original.name;
     document.querySelector<HTMLFormElement>('[data-up]')!.submit();
   });
+  // Mensaje fijado para Betsy: tras subir el comprobante se abre WhatsApp de una vez con todo escrito.
+  const pin = document.querySelector<HTMLElement>('[data-pin]');
+  const sendLink = pin?.querySelector<HTMLAnchorElement>('[data-send-betsy]');
+  if (pin?.dataset.auto && sendLink) {
+    const u = new URL(location.href);
+    u.searchParams.delete('subido');
+    history.replaceState(null, '', u.pathname + u.search);
+    setTimeout(() => location.assign(sendLink.href), 900);
+  }
+  // En celulares que lo permiten, también se puede mandar la foto misma (se elige el chat de Betsy).
+  const photoBtn = pin?.querySelector<HTMLButtonElement>('[data-share-photo]');
+  if (photoBtn && 'canShare' in navigator) {
+    fetch(photoBtn.dataset.src!, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => {
+        if (!b) return;
+        const ext = b.type === 'application/pdf' ? 'pdf' : b.type.split('/')[1] || 'jpg';
+        const f = new File([b], `comprobante.${ext}`, { type: b.type });
+        if (!navigator.canShare({ files: [f] })) return;
+        photoBtn.hidden = false;
+        photoBtn.addEventListener('click', () => navigator.share({ files: [f], title: 'Comprobante del abono' }).catch(() => {}));
+      })
+      .catch(() => {});
+  }
   // Cuando Betsy confirme el abono o ajuste el valor, la página se actualiza sola
   // (cada 15 s mientras espera el abono; cada minuto después, para no agotar el límite de consultas).
   const watch = document.querySelector<HTMLElement>('[data-status-watch]');
@@ -468,6 +464,65 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
     inset: 0;
     opacity: 0;
     cursor: pointer;
+  }
+  .pin {
+    display: grid;
+    gap: 0.6rem;
+    margin: 1.25rem 0 1.75rem;
+    padding: 1rem;
+    border-radius: 20px;
+    background: #f0f2f5;
+    border: 1px solid #d1d7db;
+    color: #111b21;
+    text-align: left;
+  }
+  .pin-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-weight: 700;
+  }
+  .pin-ico {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #25d366;
+    color: #fff;
+    flex: none;
+  }
+  .pin-t {
+    flex: 1;
+  }
+  .pin-sub {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #54656f;
+  }
+  .pin-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+  .pin-acts .btn-wa-big {
+    flex: 1 1 220px;
+  }
+  .pin-photo {
+    flex: 1 1 160px;
+    justify-content: center;
+  }
+  .btn-wa-big {
+    justify-content: center;
+    min-height: 52px;
+    background: #1fa855;
+    color: #fff;
+    font-weight: 700;
+  }
+  .btn-wa-big:hover {
+    background: #178f47;
   }
   .pay-wait {
     display: flex;

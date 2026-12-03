@@ -1,4 +1,5 @@
 ---
+import { waUrl } from '../lib/walink';
 import Icon from './Icon.astro';
 import type { SiteSettings } from '../lib/types';
 interface Props {
@@ -35,7 +36,7 @@ const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURICompone
       <h2 class="h">Contacto</h2>
       <ul>
         <li>
-          <a href={`https://wa.me/${s.whatsapp}`} rel="noopener" target="_blank"><Icon name="whatsapp" size={16} /><span class="nw">{s.phone}</span></a>
+          <a href={waUrl(s.whatsapp)} rel="noopener" target="_blank"><Icon name="whatsapp" size={16} /><span class="nw">{s.phone}</span></a>
         </li>
         <li>
           <a href={`https://www.instagram.com/${s.instagram}`} rel="noopener" target="_blank"><Icon name="instagram" size={16} /><span>@{s.instagram}</span></a>

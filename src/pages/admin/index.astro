@@ -1,15 +1,15 @@
 ---
+import { waUrl } from '../../lib/walink';
 import Admin from '../../layouts/Admin.astro';
 import Icon from '../../components/Icon.astro';
-import { SlotTakenError, citaStore, getAppointment, getAppointments, getBlockedDates, getGoogleConnection, getHours, getServices, getSettings, getTemplates, receiptUrl, updateAppointment } from '../../lib/db';
+import { SlotTakenError, citaStore, getAppointment, getAppointments, getBlockedDates, getGoogleConnection, getHours, getServices, getSettings, getTemplates, updateAppointment } from '../../lib/db';
 import { DEFAULT_TEMPLATES, NOTICE_EVENTS, fillTemplate, type NoticeEvent } from '../../lib/messages';
 import { TEXTO_TOPE_AGOTADO } from '../../lib/tope-whatsapp';
-import { estadoTopeActual, sendFree, sendNotice, sendNoticeSafe, waConfigured, waErrorText, waMessagesForPhones, waNumber, windowOpen, type SendResult } from '../../lib/whatsapp';
+import { estadoTopeActual, sendFree, sendNotice, sendNoticeSafe, waConfigured, waErrorText, waNumber, type SendResult } from '../../lib/whatsapp';
 import { book, BookingError, bookingSchema } from '../../lib/booking';
 import { cancelCalendarEvent, confirmCalendarEvent, createCalendarEvent, moveCalendarEvent } from '../../lib/google';
 import { DEPOSIT_PCT, HAIR_LENGTHS, hairLabel } from '../../lib/defaults';
 import { aceptaAvisos, CitaError, createCitas, cupoLiberado, debeAvisarRechazo, resumenDeCita, valorDeCita } from '../../lib/cita';
-import { noSalio } from '../../lib/aviso';
 import { accionCalendario, fueraDeHorario } from '../../lib/agenda';
 import { addDays, formatCOP, fromLocal, isDate, localDate, localTime, minutesOf, prettyDate, prettyTime as prettyTimeRaw, weekdayOf } from '../../lib/time';
 import { isUuid, str } from '../../lib/admin';
@@ -26,11 +26,18 @@ if (Astro.request.method === 'POST') {
   const action = str(fd, 'action', 20);
   const desde = str(fd, 'desde', 10);
   /** Redirige a la agenda con el aviso; `extra` son parámetros ya codificados que terminan en "&". */
+  const goUrl = (kind: 'ok' | 'error' | 'warn', msg: string, week = desde, open = '', extra = '') =>
+    `/admin?${isDate(week) ? `desde=${week}&` : ''}${open ? `abrir=${open}&` : ''}${extra}${kind}=${encodeURIComponent(msg)}`;
+  const goRedirect = (kind: 'ok' | 'error' | 'warn', msg: string, week = desde, open = '', extra = '') =>
+    new Response(null, { status: 303, headers: { Location: goUrl(kind, msg, week, open, extra) } });
+  // Formularios que el panel envía por fetch (Accept: JSON): responden JSON y la página no se recarga.
+  const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
   const go = (kind: 'ok' | 'error' | 'warn', msg: string, week = desde, open = '', extra = '') =>
-    new Response(null, {
-      status: 303,
-      headers: { Location: `/admin?${isDate(week) ? `desde=${week}&` : ''}${open ? `abrir=${open}&` : ''}${extra}${kind}=${encodeURIComponent(msg)}` },
-    });
+    wantsJson
+      ? new Response(JSON.stringify({ ok: kind !== 'error', kind, msg, next: goUrl(kind, msg, week, open) }), {
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        })
+      : goRedirect(kind, msg, week, open, extra);
   const OOPS = 'Algo salió mal. Recarga la página e intenta de nuevo.';
   const citas = createCitas(citaStore);
   const waOn = waConfigured();
@@ -186,6 +193,14 @@ if (Astro.request.method === 'POST') {
 
   // Cambiar la hora o reagendar a otro día.
   if (action === 'move') {
+    // Desde el panel llega por fetch (Accept: JSON): los errores se muestran en el formulario sin recargar.
+    const json = (Astro.request.headers.get('accept') ?? '').includes('application/json');
+    const go = (kind: 'ok' | 'error' | 'warn', msg: string, week = desde, open = '', extra = '', more: Record<string, unknown> = {}) =>
+      json
+        ? new Response(JSON.stringify({ ok: kind !== 'error', kind, msg, next: goUrl(kind, msg, week, open), ...more }), {
+            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+          })
+        : goRedirect(kind, msg, week, open, extra);
     const id = str(fd, 'id', 40);
     const date = str(fd, 'date', 10);
     const time = str(fd, 'time', 5);
@@ -223,19 +238,27 @@ if (Astro.request.method === 'POST') {
       console.error(e);
       return go('error', 'No se pudo cambiar la hora. Intenta de nuevo.', desde, id);
     }
+    // Google Calendar: se mueve el mismo evento (el horario anterior queda libre). Si la cita está en
+    // firme pero no quedó anotada (Google falló antes), se anota ahora en la hora nueva.
     let gcalFail = false;
-    if (appt.google_event_id) {
-      try {
-        await moveCalendarEvent(appt.google_event_id, moved);
-      } catch (e) {
-        console.error(e);
-        gcalFail = true;
+    try {
+      if (appt.google_event_id) await moveCalendarEvent(appt.google_event_id, moved);
+      else if (appt.status === 'confirmada') {
+        const eventId = await createCalendarEvent(moved, await getSettings());
+        if (eventId) await updateAppointment(id, { google_event_id: eventId });
       }
+    } catch (e) {
+      console.error(e);
+      gcalFail = true;
     }
     let wa: SendResult | null = null;
     if (notify && waOn) wa = await sendNoticeSafe({ ...moved, notified }, 'reagendada');
-    const msg = `Cita de ${who} movida al ${prettyDate(moved.starts_at).toLowerCase()} a las ${prettyTimeRaw(moved.starts_at)}.${gcalFail ? ' No se pudo mover en tu Google Calendar: cámbiala a mano allá.' : ''}${waSay(wa, who)}${notify && !waOn ? ' Avísale con el botón de WhatsApp.' : ''}`;
-    return go(gcalFail || (wa && !wa.ok) ? 'warn' : 'ok', msg, mondayOf(date), id);
+    // Mensaje listo para que Betsy le avise a la clienta desde su WhatsApp con un toque.
+    const [ajustes, plantillas, servicios] = await Promise.all([getSettings(), getTemplates(), getServices()]);
+    const { price, deposit } = valorDeCita(moved, servicios.find((x) => x.id === moved.service_id));
+    const aviso = waUrl(moved.customer_phone, fillTemplate(plantillas.reagendada ?? DEFAULT_TEMPLATES.reagendada, { a: moved, s: ajustes, price, deposit }));
+    const msg = `Cita de ${who} movida al ${prettyDate(moved.starts_at).toLowerCase()} a las ${prettyTimeRaw(moved.starts_at).replace(/\.$/, '')}.${gcalFail ? ' No se pudo mover en tu Google Calendar: cámbiala a mano allá.' : ''}${waSay(wa, who)}${!json && notify && !waOn ? ' Avísale con el botón de WhatsApp.' : ''}`;
+    return go(gcalFail || (wa && !wa.ok) ? 'warn' : 'ok', msg, mondayOf(date), id, '', { wa: aviso, who, notice: `${id}:reagendada` });
   }
 
   if (action === 'create') {
@@ -407,7 +430,7 @@ const waText = (a: Appointment, kind: WaKind = waKind(a)) => {
   const { price, deposit } = valorOf(a);
   return fillTemplate(templates[kind] ?? DEFAULT_TEMPLATES[kind], { a, s: settings, price, deposit });
 };
-const waLink = (a: Appointment, kind: WaKind = waKind(a)) => `https://wa.me/${a.customer_phone}?text=${encodeURIComponent(waText(a, kind))}`;
+const waLink = (a: Appointment, kind: WaKind = waKind(a)) => waUrl(a.customer_phone, waText(a, kind));
 const waLabel = (a: Appointment) =>
   ({
     recordatorio: 'Pedir confirmación',
@@ -450,30 +473,15 @@ const selectedDay = thisWeek ? today : start;
 
 // Un diálogo de detalle por cita (semana + hoy + próxima), sin duplicados.
 const dialogAppts = [...new Map([...appts, ...todayAll, ...(next ? [next] : [])].map((a) => [a.id, a])).values()];
-// Enlaces temporales a los comprobantes, para verlos en una ventana dentro del panel.
-const receiptLinks = new Map(
-  await Promise.all(
-    dialogAppts.filter((a) => a.receipt_path).map(async (a) => [a.id, await receiptUrl(a.receipt_path!).catch(() => null)] as const),
-  ),
-);
 const isPdf = (p: string | null | undefined) => Boolean(p && /\.pdf$/i.test(p));
 
-// WhatsApp automático: conversación de cada clienta (si está conectado o ya hay mensajes guardados).
+// WhatsApp automático (desactivado desde 2026-11-25: sin las variables de Meta queda apagado).
 const waOn = waConfigured();
 // Aviso del tope mensual de WhatsApp (solo con el WhatsApp conectado y un tope puesto en Mensajes).
 const tope = waOn ? await estadoTopeActual(settings).catch(() => null) : null;
 // Nueva fecha y hora que Betsy había escrito al mover una cita que quedó fuera de su horario.
 const qMv = { id: Astro.url.searchParams.get('abrir') ?? '', d: Astro.url.searchParams.get('mvd') ?? '', t: Astro.url.searchParams.get('mvt') ?? '' };
 const mvPendiente = (a: Appointment) => (qMv.id === a.id && isDate(qMv.d) && /^([01]\d|2[0-3]):[0-5]\d$/.test(qMv.t) ? { d: qMv.d, t: qMv.t } : null);
-const waByPhone = await waMessagesForPhones(dialogAppts.map((a) => a.customer_phone));
-const chatOf = (a: Appointment) => waByPhone.get(waNumber(a.customer_phone)) ?? [];
-const canReply = (a: Appointment) => windowOpen([...chatOf(a)].reverse().find((m) => m.direction === 'in')?.created_at ?? null);
-const fmtChat = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-const chatWhen = (iso: string) => fmtChat.format(new Date(iso)).replace(/\s/g, '\u00a0').replace('.', '');
-const TICK: Record<string, string> = { enviando: '…', enviado: '✓', entregado: '✓✓', leido: '✓✓', fallido: '⚠', bloqueado: '⊘', manual: '' };
-const TICK_LABEL: Record<string, string> = { enviando: 'Enviando', enviado: 'Enviado', entregado: 'Entregado', leido: 'Leído', fallido: 'No se entregó', bloqueado: 'No se envió', manual: '' };
-/** Aviso que no salió (falló o quedó bloqueado): Betsy lo manda desde su WhatsApp con el mismo texto. */
-const manualLink = (phone: string, body: string) => `https://wa.me/${phone}?text=${encodeURIComponent(body)}`;
 const todayOff = offOf(today);
 ---
 
@@ -515,11 +523,6 @@ const todayOff = offOf(today);
             ? `Se alcanzó el tope de WhatsApp del mes (${formatCOP(tope.gastado)} de ${formatCOP(tope.tope)}): ${TEXTO_TOPE_AGOTADO}. Usa «Abrir en mi WhatsApp».`
             : `WhatsApp: ya vas en el ${tope.porcentaje} % del tope del mes (${formatCOP(tope.gastado)} de ${formatCOP(tope.tope)}).`}
         </p>
-        <ul>
-          <li>
-            <a href="/admin/mensajes">Ver el uso en Mensajes</a>
-          </li>
-        </ul>
       </section>
     )
   }
@@ -930,7 +933,7 @@ const todayOff = offOf(today);
                     <button
                       type="button"
                       class="link-btn"
-                      data-rcpt={receiptLinks.get(a.id) ?? `/admin/comprobante?id=${a.id}`}
+                      data-rcpt={`/admin/comprobante?id=${a.id}`}
                       data-pdf={isPdf(a.receipt_path) ? '1' : undefined}
                       data-who={a.customer_name}
                     >
@@ -961,7 +964,7 @@ const todayOff = offOf(today);
                   ? 'La clienta subió el comprobante. Revísalo y, si el abono llegó, confirma la cita.'
                   : a.receipt_rejected_reason
                     ? `Rechazaste el comprobante («${a.receipt_rejected_reason}»). Esperando uno nuevo.`
-                    : `Cupo apartado en espera del comprobante del abono del ${DEPOSIT_PCT}%. Cuando lo recibas, confírmala aquí.`}
+                    : `Reserva por confirmar con la clienta por WhatsApp. Cuando recibas el abono del ${DEPOSIT_PCT}%, confírmala aquí.`}
               </p>
             )}
             {a.status === 'pendiente' && a.receipt_path && (
@@ -1070,7 +1073,7 @@ const todayOff = offOf(today);
                   <Icon name="calendar" size={16} /> Cambiar hora o reagendar
                   <span class="move-chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
                 </summary>
-                <form method="post" class="move-in" data-confirm={`¿Mover la cita de ${who}? El horario anterior queda libre.`} data-confirm-yes="Sí, mover">
+                <form method="post" class="move-in" data-move-form>
                   <input type="hidden" name="action" value="move" />
                   <input type="hidden" name="id" value={a.id} />
                   <input type="hidden" name="desde" value={start} />
@@ -1082,67 +1085,28 @@ const todayOff = offOf(today);
                     <label for={`mv-t-${a.id}`}>Nueva hora</label>
                     <input id={`mv-t-${a.id}`} name="time" type="time" step="300" value={mvPendiente(a)?.t ?? localTime(new Date(a.starts_at))} required />
                   </div>
-                  <label class="field chk move-chk">
-                    <input type="checkbox" name="notify" checked /> <span>{waOn ? 'Avisarle por WhatsApp' : 'Le avisaré por WhatsApp'}</span>
-                  </label>
+                  {waOn && (
+                    <label class="field chk move-chk">
+                      <input type="checkbox" name="notify" checked /> <span>Avisarle por WhatsApp</span>
+                    </label>
+                  )}
                   <label class="field chk move-chk">
                     <input type="checkbox" name="fuera" /> <span>Moverla aunque esté fuera de mi horario</span>
                   </label>
                   <button class="btn btn-clay move-go">
                     <Icon name="check" /> Guardar nueva hora
                   </button>
-                  <small class="hint move-hint">Dura lo mismo ({durLabel(a)}). Si choca con otra cita o queda fuera de tu horario, te avisamos.</small>
+                  <p class="move-err" role="alert" data-move-err hidden></p>
+                  <small class="hint move-hint">Dura lo mismo ({durLabel(a)}). Si choca con otra cita o queda fuera de tu horario, te avisamos aquí mismo.</small>
                 </form>
+                <div class="move-done" data-move-done hidden>
+                  <p class="move-done-msg" role="status" data-move-msg></p>
+                  <a class="btn btn-wa move-wa" href="#" target="_blank" rel="noopener" data-move-wa>
+                    <Icon name="whatsapp" /> Avisarle a {who} por WhatsApp
+                  </a>
+                  <a class="btn btn-ghost move-next" href="/admin" data-move-next>Listo, ver la agenda</a>
+                </div>
               </details>
-            )}
-            {(waOn || chatOf(a).length > 0) && (
-              <section class="chat" aria-label={`Conversación de WhatsApp con ${who}`}>
-                <header class="chat-h">
-                  <Icon name="whatsapp" size={16} /> <span>Conversación de WhatsApp</span>
-                </header>
-                <ol class="chat-list" data-chat={waNumber(a.customer_phone)} aria-live="polite">
-                  {chatOf(a).length === 0 && <li class="chat-empty">Aún no hay mensajes con {who}.</li>}
-                  {chatOf(a).map((m) => (
-                    <li class:list={['msg', m.direction, m.status]}>
-                      <p>{m.body}</p>
-                      <small>
-                        {m.kind === 'plantilla' && 'Plantilla · '}
-                        {chatWhen(m.created_at)}
-                        {m.direction === 'out' && TICK[m.status] && (
-                          <span class:list={['tick', m.status]} title={TICK_LABEL[m.status]} aria-label={TICK_LABEL[m.status]}>
-                            {' '}
-                            {TICK[m.status]}
-                          </span>
-                        )}
-                      </small>
-                      {m.error && <small class="msg-err">{m.error}</small>}
-                      {noSalio(m) && (
-                        <a class="msg-manual" href={manualLink(waNumber(a.customer_phone), m.body)} target="_blank" rel="noopener">
-                          Abrir en mi WhatsApp
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-                {waOn &&
-                  (canReply(a) ? (
-                    <form method="post" class="chat-form">
-                      <input type="hidden" name="action" value="reply" />
-                      <input type="hidden" name="id" value={a.id} />
-                      <input type="hidden" name="desde" value={start} />
-                      <label class="sr-only" for={`rp-${a.id}`}>Responder a {who}</label>
-                      <textarea id={`rp-${a.id}`} name="text" rows="2" maxlength="2000" placeholder={`Escríbele a ${who}…`} required />
-                      <button class="btn btn-wa btn-icon" aria-label="Enviar">
-                        <Icon name="arrow" />
-                      </button>
-                    </form>
-                  ) : (
-                    <p class="chat-note muted">
-                      Para escribirle libre, {who} tiene que haberte escrito en las últimas 24 horas. Mientras tanto usa los avisos de arriba o{' '}
-                      <a href={waLink(a, 'hello')} target="_blank" rel="noopener">abre tu WhatsApp</a>.
-                    </p>
-                  ))}
-              </section>
             )}
             {(laterToday || isActive(a) || (waOn && a.status !== 'cancelada')) && (
               <div class="ap-minor">
@@ -1197,11 +1161,12 @@ const todayOff = offOf(today);
     </header>
     <div class="rcpt-body">
       <img data-rcpt-img alt="Comprobante de transferencia" hidden />
-      <p class="rcpt-pdf" data-rcpt-pdf hidden>
-        Este comprobante es un PDF.
-        <a class="btn btn-clay" data-rcpt-link target="_blank" rel="noopener"><Icon name="external" /> Abrir PDF</a>
+      <iframe data-rcpt-pdf title="Comprobante en PDF" hidden></iframe>
+      <p class="muted rcpt-msg" data-rcpt-loading role="status">Cargando…</p>
+      <p class="rcpt-actions">
+        <button type="button" class="btn btn-soft btn-sm" data-rcpt-retry hidden>Intentar de nuevo</button>
+        <a class="btn btn-soft btn-sm" data-rcpt-link target="_blank" rel="noopener"><Icon name="external" size={16} /> Abrir en otra pestaña</a>
       </p>
-      <p class="muted" data-rcpt-loading>Cargando…</p>
     </div>
   </dialog>
 
@@ -1312,12 +1277,14 @@ const todayOff = offOf(today);
     display: flex;
     gap: 0.5rem;
     align-items: flex-start;
-    margin: 0 0 1rem;
-    padding: 0.75rem 0.9rem;
+    margin: 1.25rem 0 1.5rem;
+    padding: 0.9rem 1.05rem;
     border-radius: 14px;
+    border: 1px solid #ecd9a8;
     background: #f7ecd0;
     color: #6b4d0c;
     font-size: 0.9rem;
+    line-height: 1.5;
   }
   .link-btn {
     padding: 0;
@@ -1375,11 +1342,27 @@ const todayOff = offOf(today);
   .rcpt-body [hidden] {
     display: none;
   }
-  .rcpt-pdf {
-    display: grid;
-    gap: 0.8rem;
-    justify-items: center;
-    text-align: center;
+  .rcpt.is-pdf {
+    width: min(94vw, 760px);
+  }
+  .rcpt-body iframe {
+    display: block;
+    width: 100%;
+    height: calc(92vh - 150px);
+    min-height: 320px;
+    border: 0;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .rcpt-msg {
+    margin: 0;
+  }
+  .rcpt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0.8rem 0 0;
   }
   .review {
     display: flex;
@@ -2436,124 +2419,53 @@ const todayOff = offOf(today);
   .move-hint {
     color: var(--muted);
   }
-  .chat {
-    margin-top: 1rem;
-    border-radius: var(--r-md);
-    background: #efe7dc;
-    overflow: hidden;
-  }
-  .chat-h {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.7rem 1rem;
-    font-size: var(--t-xs);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    border-bottom: 1px solid var(--line);
-  }
-  .chat-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    max-height: 300px;
+  :global(.ajax-msg) {
+    grid-column: 1 / -1;
     margin: 0;
-    padding: 0.8rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    list-style: none;
-  }
-  .chat-empty {
-    align-self: center;
-    padding: 0.6rem;
-    color: var(--muted);
+    padding: 0.55rem 0.8rem;
+    border-radius: 10px;
     font-size: var(--t-sm);
+    font-weight: 600;
+    background: #e6eadb;
+    color: #3f5a2a;
   }
-  .msg {
-    display: grid;
-    gap: 0.15rem;
-    max-width: 85%;
-    padding: 0.5rem 0.75rem;
-    border-radius: 14px;
-    background: var(--white);
-    box-shadow: 0 1px 1px rgb(42 28 22 / 0.08);
+  :global(.ajax-top) {
+    margin: 1rem 0 1.25rem;
+    padding: 0.75rem 0.95rem;
+    line-height: 1.45;
   }
-  .msg.in {
-    align-self: flex-start;
-    border-bottom-left-radius: 4px;
+  :global(.ajax-msg.err) {
+    background: #fdecea;
+    color: #8a1c12;
   }
-  .msg.out {
-    align-self: flex-end;
-    background: #dcf3d0;
-    border-bottom-right-radius: 4px;
+  .move-in[hidden] {
+    display: none;
   }
-  .msg.out.fallido,
-  .msg.out.bloqueado {
-    background: #f8e1dc;
-  }
-  .msg .msg-manual {
-    justify-self: start;
-    font-size: 0.78rem;
+  .move-err {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    background: #fdecea;
+    color: #8a1c12;
+    font-size: var(--t-sm);
     font-weight: 600;
   }
-  .msg p {
+  .move-done {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.4rem 1rem 1rem;
+  }
+  .move-done[hidden] {
+    display: none;
+  }
+  .move-done-msg {
     margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: var(--t-sm);
-    line-height: 1.4;
+    font-weight: 600;
   }
-  .msg small {
-    justify-self: end;
-    color: var(--muted);
-    font-size: 0.72rem;
-  }
-  .msg .msg-err {
-    justify-self: start;
-    color: #9c2a1a;
-    overflow-wrap: anywhere;
-  }
-  .tick.leido {
-    color: #2a7bd4;
-  }
-  .chat-form {
-    display: flex;
-    align-items: flex-end;
-    gap: 0.5rem;
-    padding: 0.6rem 0.8rem 0.8rem;
-    border-top: 1px solid var(--line);
-  }
-  .chat-form textarea {
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    max-height: 140px;
-    padding: 0.6rem 0.9rem;
-    border: 1.5px solid var(--line);
-    border-radius: 22px;
-    background: var(--white);
-    font: inherit;
-    font-size: 16px;
-    resize: vertical;
-  }
-  .chat-form textarea:focus {
-    outline: none;
-    border-color: var(--clay);
-  }
-  .chat-form .btn-icon {
-    flex: none;
-  }
-  .chat-note {
-    margin: 0;
-    padding: 0.6rem 1rem 0.8rem;
-    font-size: var(--t-sm);
-    border-top: 1px solid var(--line);
-  }
-  .chat-note a {
-    color: inherit;
-    font-weight: 700;
+  .move-done .btn {
+    justify-content: center;
+    width: 100%;
   }
   @media (max-width: 400px) {
     .move-in {
@@ -2689,7 +2601,6 @@ const todayOff = offOf(today);
 </style>
 
 <script>
-  import { noSalio } from '../../lib/aviso';
   // Coloca citas, franjas de horario y la línea de "ahora" según sus minutos.
   const week = document.querySelector<HTMLElement>('[data-week]');
   if (week) {
@@ -2862,136 +2773,166 @@ const todayOff = offOf(today);
     }
   });
 
-  // Comprobante en una ventana dentro del panel.
+  // Comprobante en una ventana dentro del panel (imagen o PDF), servido por el propio panel.
   const rcpt = document.querySelector<HTMLDialogElement>('#rcpt');
   const rImg = rcpt?.querySelector<HTMLImageElement>('[data-rcpt-img]');
+  const rPdf = rcpt?.querySelector<HTMLIFrameElement>('[data-rcpt-pdf]');
   const rLoad = rcpt?.querySelector<HTMLElement>('[data-rcpt-loading]');
+  const rRetry = rcpt?.querySelector<HTMLButtonElement>('[data-rcpt-retry]');
+  const rLink = rcpt?.querySelector<HTMLAnchorElement>('[data-rcpt-link]');
+  let rUrl = '';
+  let rTries = 0;
+  const loadImg = () => {
+    if (!rImg || !rLoad || !rRetry) return;
+    rImg.hidden = true;
+    rRetry.hidden = true;
+    rLoad.hidden = false;
+    rLoad.textContent = 'Cargando…';
+    rImg.src = `${rUrl}&t=${Date.now()}`;
+  };
   rImg?.addEventListener('load', () => {
     rLoad!.hidden = true;
     rImg.hidden = false;
   });
-  rImg?.addEventListener('error', () => (rLoad!.textContent = 'No se pudo cargar el comprobante. Recarga la página e intenta de nuevo.'));
-  document.querySelectorAll<HTMLButtonElement>('[data-rcpt]').forEach((b) =>
-    b.addEventListener('click', () => {
-      if (!rcpt || !rImg || !rLoad) return;
-      const url = b.dataset.rcpt!;
-      const pdf = b.dataset.pdf === '1';
-      rcpt.querySelector('#rcpt-t')!.textContent = `Comprobante de ${b.dataset.who ?? ''}`.trim();
+  rImg?.addEventListener('error', () => {
+    if (!rImg.getAttribute('src')) return;
+    // Un reintento automático (red lenta del celular); si vuelve a fallar, botón para reintentar.
+    if (rTries++ < 1) return void setTimeout(loadImg, 800);
+    rLoad!.textContent = 'No se pudo cargar el comprobante.';
+    rRetry!.hidden = false;
+  });
+  rRetry?.addEventListener('click', () => {
+    rTries = 0;
+    loadImg();
+  });
+  rcpt?.addEventListener('close', () => {
+    rImg?.removeAttribute('src');
+    rPdf?.removeAttribute('src');
+  });
+  // Botones y formularios de las citas por delegación: siguen funcionando después de que el
+  // diálogo de una cita se refresca sin recargar la página.
+  document.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rcpt]');
+    if (!b || !rcpt || !rImg || !rPdf || !rLoad || !rLink) return;
+    rUrl = b.dataset.rcpt!;
+    rTries = 0;
+    const pdf = b.dataset.pdf === '1';
+    rcpt.querySelector('#rcpt-t')!.textContent = `Comprobante de ${b.dataset.who ?? ''}`.trim();
+    rLink.href = rUrl;
+    rcpt.classList.toggle('is-pdf', pdf);
+    rPdf.hidden = !pdf;
+    if (pdf) {
       rImg.hidden = true;
-      rImg.removeAttribute('src');
-      rLoad.textContent = 'Cargando…';
-      rLoad.hidden = pdf;
-      rcpt.querySelector<HTMLElement>('[data-rcpt-pdf]')!.hidden = !pdf;
-      rcpt.querySelector<HTMLAnchorElement>('[data-rcpt-link]')!.href = url;
-      if (!pdf) rImg.src = url;
-      rcpt.showModal();
-    }),
-  );
+      rLoad.hidden = true;
+      rRetry!.hidden = true;
+      rPdf.src = rUrl;
+    } else loadImg();
+    rcpt.showModal();
+  });
 
   // Tras confirmar un abono, se abre la cita para avisarle a la clienta.
   const abrir = document.querySelector<HTMLElement>('[data-abrir]')?.dataset.abrir;
   if (abrir && /^[0-9a-f-]{36}$/i.test(abrir)) document.querySelector<HTMLDialogElement>(`#ap-${abrir}`)?.showModal();
   // Registra qué avisos de WhatsApp ya se enviaron (para no repetirlos).
-  document.querySelectorAll<HTMLAnchorElement>('a[data-notice]').forEach((l) =>
-    l.addEventListener('click', () => {
-      const [id, ev] = (l.dataset.notice ?? '').split(':');
-      if (ev && ev !== 'hello') navigator.sendBeacon('/api/admin/avisado', new URLSearchParams({ id, ev }));
-    }),
-  );
+  document.addEventListener('click', (e) => {
+    const l = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-notice]');
+    if (!l) return;
+    const [id, ev] = (l.dataset.notice ?? '').split(':');
+    if (id && ev && ev !== 'hello') navigator.sendBeacon('/api/admin/avisado', new URLSearchParams({ id, ev }));
+  });
 
-  // Conversación de WhatsApp: baja al último mensaje y se actualiza sola mientras la cita está abierta.
-  const TICK: Record<string, [string, string]> = {
-    enviando: ['…', 'Enviando'],
-    enviado: ['✓', 'Enviado'],
-    entregado: ['✓✓', 'Entregado'],
-    leido: ['✓✓', 'Leído'],
-    fallido: ['⚠', 'No se entregó'],
-    bloqueado: ['⊘', 'No se envió'],
+  type Res = { ok: boolean; kind?: string; msg: string; next: string; wa?: string; notice?: string };
+  const post = async (form: HTMLFormElement): Promise<Res> => {
+    const r = await fetch(location.pathname, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+    return (await r.json()) as Res;
   };
-  const fmtChat = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-  type ChatMsg = { id: number; direction: 'in' | 'out'; status: string; body: string; kind: string; error: string | null; created_at: string };
-  const renderChat = (list: HTMLElement, msgs: ChatMsg[]) => {
-    if (!msgs.length) return;
-    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-    list.replaceChildren(
-      ...msgs.map((m) => {
-        const li = document.createElement('li');
-        li.className = `msg ${m.direction} ${m.status}`;
-        const p = document.createElement('p');
-        p.textContent = m.body;
-        const sm = document.createElement('small');
-        sm.textContent = `${m.kind === 'plantilla' ? 'Plantilla · ' : ''}${fmtChat.format(new Date(m.created_at)).replace(/\s/g, '\u00a0').replace('.', '')}`;
-        const t = m.direction === 'out' ? TICK[m.status] : undefined;
-        if (t) {
-          const span = document.createElement('span');
-          span.className = `tick ${m.status}`;
-          span.title = t[1];
-          span.setAttribute('aria-label', t[1]);
-          span.textContent = ` ${t[0]}`;
-          sm.append(span);
-        }
-        li.append(p, sm);
-        if (m.error) {
-          const err = document.createElement('small');
-          err.className = 'msg-err';
-          err.textContent = m.error;
-          li.append(err);
-        }
-        if (noSalio(m) && list.dataset.chat) {
-          const a = document.createElement('a');
-          a.className = 'msg-manual';
-          a.href = `https://wa.me/${list.dataset.chat}?text=${encodeURIComponent(m.body)}`;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.textContent = 'Abrir en mi WhatsApp';
-          li.append(a);
-        }
-        return li;
-      }),
-    );
-    if (atBottom) list.scrollTop = list.scrollHeight;
+  const note = (el: HTMLElement, text: string, err: boolean) => {
+    el.textContent = text;
+    el.classList.toggle('err', err);
+    el.hidden = false;
   };
-  let chatTimer: number | undefined;
-  document.querySelectorAll<HTMLDialogElement>('dialog.ap').forEach((d) => {
-    const list = d.querySelector<HTMLElement>('[data-chat]');
-    if (!list) return;
-    let lastSig = '';
-    const refresh = async () => {
-      if (!d.open || document.hidden) return;
-      try {
-        const r = await fetch(`/api/admin/whatsapp?phone=${encodeURIComponent(list.dataset.chat!)}`, { headers: { Accept: 'application/json' } });
-        if (!r.ok) return;
-        const { messages } = (await r.json()) as { messages: ChatMsg[] };
-        const sig = messages.map((m) => `${m.id}:${m.status}`).join(',');
-        if (sig !== lastSig) {
-          lastSig = sig;
-          renderChat(list, messages);
-        }
-      } catch {
-        /* sin conexión: se intenta en la próxima vuelta */
-      }
+  /** La agenda de atrás quedó vieja: al cerrar la cita se recarga en la semana que toca. */
+  const staleOnClose = (dlg: HTMLDialogElement, next: string) => {
+    dlg.dataset.next = next;
+    if (dlg.dataset.stale) return;
+    dlg.dataset.stale = '1';
+    dlg.addEventListener('close', () => location.assign(dlg.dataset.next!), { once: true });
+  };
+  /** Trae la página de nuevo y cambia solo el contenido de esta cita, con el aviso arriba de los datos. */
+  const refreshDialog = async (dlg: HTMLDialogElement, res: Res) => {
+    const url = new URL(res.next, location.origin);
+    for (const k of ['ok', 'warn', 'error', 'abrir', 'mvd', 'mvt']) url.searchParams.delete(k);
+    const html = await (await fetch(url.pathname + url.search, { headers: { Accept: 'text/html' }, cache: 'no-store' })).text();
+    const fresh = new DOMParser().parseFromString(html, 'text/html').getElementById(dlg.id);
+    staleOnClose(dlg, res.next);
+    if (!fresh) return location.assign(res.next);
+    const top = dlg.scrollTop;
+    dlg.className = fresh.className;
+    dlg.replaceChildren(...[...fresh.childNodes].map((n) => document.importNode(n, true)));
+    const msg = Object.assign(document.createElement('p'), { className: 'ajax-msg ajax-top', role: 'status' });
+    note(msg, `${res.kind === 'warn' ? '⚠️' : '✅'} ${res.msg}`, false);
+    (dlg.querySelector('.ap-info') ?? dlg.firstElementChild)?.before(msg);
+    dlg.scrollTop = top;
+  };
+
+  document.addEventListener('submit', async (e) => {
+    const form = e.target as HTMLFormElement;
+    const dlg = form.closest<HTMLDialogElement>('dialog.ap');
+    // Solo formularios de una cita; los que piden confirmación llegan aquí ya confirmados.
+    if (!dlg || form.method !== 'post' || e.defaultPrevented) return;
+    e.preventDefault();
+    const btn = ((e as SubmitEvent).submitter ?? form.querySelector('button:not([type=button])')) as HTMLButtonElement | null;
+    if (btn?.disabled) return;
+    btn?.classList.add('loading');
+    if (btn) btn.disabled = true;
+    const done = () => {
+      delete form.dataset.confirmed;
+      if (btn) btn.disabled = false;
+      btn?.classList.remove('loading');
     };
-    new MutationObserver(() => {
-      window.clearInterval(chatTimer);
-      if (!d.open) return;
-      list.scrollTop = list.scrollHeight;
-      chatTimer = window.setInterval(refresh, 10_000);
-    }).observe(d, { attributes: true, attributeFilter: ['open'] });
-    // Si la cita ya se abrió sola (tras enviar un mensaje), arranca de una vez.
-    if (d.open) {
-      list.scrollTop = list.scrollHeight;
-      chatTimer = window.setInterval(refresh, 10_000);
+    // Dónde mostrar un error: el aviso propio del formulario, o uno que se crea al final de él.
+    const errBox = () => {
+      const own = form.querySelector<HTMLElement>('[data-move-err], [data-ajax-msg]');
+      if (own) return own;
+      const p = Object.assign(document.createElement('p'), { className: 'ajax-msg', role: 'alert' });
+      p.dataset.ajaxMsg = '';
+      return form.appendChild(p);
+    };
+    try {
+      const res = await post(form);
+      if (!res.ok) {
+        const err = errBox();
+        note(err, res.msg, true);
+        err.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
+      // Cambiar hora: el formulario muestra el resultado y el botón para avisarle a la clienta.
+      if (form.matches('[data-move-form]')) {
+        const box = form.closest('details')!;
+        const ok = box.querySelector<HTMLElement>('[data-move-done]')!;
+        ok.querySelector<HTMLElement>('[data-move-msg]')!.textContent = `✅ ${res.msg}`;
+        const wa = ok.querySelector<HTMLAnchorElement>('[data-move-wa]')!;
+        if (res.wa) {
+          wa.href = res.wa;
+          if (res.notice) wa.dataset.notice = res.notice;
+        } else wa.hidden = true;
+        ok.querySelector<HTMLAnchorElement>('[data-move-next]')!.href = res.next;
+        form.hidden = true;
+        ok.hidden = false;
+        staleOnClose(dlg, res.next);
+        return;
+      }
+      await refreshDialog(dlg, res);
+    } catch {
+      note(errBox(), 'Sin conexión. Revisa el internet e intenta de nuevo.', true);
+    } finally {
+      done();
     }
   });
-  // Enter envía, Mayús+Enter hace salto de línea (solo con teclado físico).
-  document.querySelectorAll<HTMLTextAreaElement>('.chat-form textarea').forEach((t) =>
-    t.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey && !touch && t.value.trim()) {
-        e.preventDefault();
-        t.form?.requestSubmit();
-      }
-    }),
-  );
+  document.addEventListener('input', (e) => {
+    const f = (e.target as HTMLElement).closest('dialog.ap form');
+    f?.querySelectorAll<HTMLElement>('[data-move-err], [data-ajax-msg]').forEach((x) => (x.hidden = true));
+  });
 
   // Servicio a domicilio: muestra y exige la dirección.
   const homeToggle = document.querySelector<HTMLInputElement>('[data-home-toggle]');
