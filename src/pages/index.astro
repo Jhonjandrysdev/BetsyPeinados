@@ -393,8 +393,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
                 ))
               }
             </dl>
-            <SpecialHours whatsapp={s.whatsapp} />
-          </div>
+            </div>
+          <div class="contact-special"><SpecialHours whatsapp={s.whatsapp} /></div>
         </div>
       </div>
     </section>
@@ -1795,8 +1795,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
   .contact-grid {
     display: grid;
     grid-template-columns: 1fr 1.05fr;
-    gap: clamp(2rem, 5vw, 4.5rem);
-    align-items: start;
+    gap: clamp(1.75rem, 3.5vw, 2.75rem) clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
   }
   .contact-intro,
   .contact-hours {
@@ -1806,14 +1806,12 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     margin-top: 1rem;
     max-width: 34ch;
   }
-  @media (min-width: 901px) {
-    .contact-intro {
-      position: sticky;
-      top: 7rem;
-    }
+  .contact-special {
+    grid-column: 1 / -1;
+    min-width: 0;
   }
-  .contact-hours :global(.sh) {
-    margin-top: 1.25rem;
+  .contact-special :global(.sh) {
+    margin-top: 0;
   }
   .contact-card {
     padding: clamp(2rem, 4vw, 3rem);

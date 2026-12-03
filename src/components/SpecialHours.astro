@@ -19,6 +19,7 @@ const href = waUrl(whatsapp, `¡Hola Betsy! ✨ Quiero un peinado en horario esp
 ---
 
 <aside class:list={['sh', { compact }]} aria-labelledby="sh-title">
+  <div class="sh-in">
   <div class="sh-head">
     <h3 id="sh-title">{compact ? '¿Necesitas otra hora?' : 'Horarios especiales'}</h3>
     <p>{compact ? 'También te atiendo fuera del horario, con estas condiciones:' : 'Si tu evento lo pide, también te atiendo fuera del horario habitual.'}</p>
@@ -42,6 +43,7 @@ const href = waUrl(whatsapp, `¡Hola Betsy! ✨ Quiero un peinado en horario esp
   <a class="btn btn-clay sh-cta" href={href} target="_blank" rel="noopener">
     <Icon name="whatsapp" /> Pedir horario especial
   </a>
+  </div>
 </aside>
 
 <style>
@@ -122,6 +124,30 @@ const href = waUrl(whatsapp, `¡Hola Betsy! ✨ Quiero un peinado en horario esp
     margin-top: 0.9rem;
     padding-inline: 1rem;
     white-space: nowrap;
+  }
+  /* Con ancho de sobra (contacto en escritorio) se acuesta: texto y botón a un lado, las dos tarjetas al otro. */
+  .sh {
+    container-type: inline-size;
+  }
+  @container (min-width: 760px) {
+    .sh-in {
+      display: grid;
+      grid-template-columns: minmax(230px, 0.75fr) 2fr;
+      column-gap: 1.75rem;
+      align-items: center;
+    }
+    .sh-head {
+      align-self: end;
+    }
+    .sh-list {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+    .sh-cta {
+      grid-column: 1;
+      align-self: start;
+    }
   }
   .compact {
     margin-top: 1.4rem;
