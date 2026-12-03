@@ -1,0 +1,153 @@
+---
+// Horarios fuera de la jornada: madrugada con recargo fijo y noche a convenir. Se piden por WhatsApp.
+import Icon from './Icon.astro';
+import { waUrl } from '../lib/walink';
+import { formatCOP, prettyClock } from '../lib/time';
+import { EARLY_BEFORE, EARLY_FEE, LATE_AFTER } from '../lib/defaults';
+
+interface Props {
+  whatsapp: string;
+  /** Versión corta para el paso de fecha y hora de la reserva. */
+  compact?: boolean;
+}
+const { whatsapp, compact = false } = Astro.props;
+// Sin saltos dentro de la hora: «7:00 a. m.» no se parte en dos renglones.
+const junto = (t: string) => t.replace(/\s/g, '\u00a0');
+const early = junto(prettyClock(EARLY_BEFORE));
+const late = junto(prettyClock(LATE_AFTER));
+const href = waUrl(whatsapp, `¡Hola Betsy! ✨ Quiero un peinado en horario especial (antes de las ${early} o después de las ${late}). ¿Tienes disponibilidad?`);
+---
+
+<aside class:list={['sh', { compact }]} aria-labelledby="sh-title">
+  <div class="sh-head">
+    <h3 id="sh-title">{compact ? '¿Necesitas otra hora?' : 'Horarios especiales'}</h3>
+    <p>{compact ? 'También te atiendo fuera del horario, con estas condiciones:' : 'Si tu evento lo pide, también te atiendo fuera del horario habitual.'}</p>
+  </div>
+  <ul class="sh-list">
+    <li class="sh-item early">
+      <span class="sh-ic" aria-hidden="true"><Icon name="sun" size={20} /></span>
+      <div class="sh-body">
+        <span class="sh-when">Antes de las {early}</span>
+        <span class="sh-what"><b>+ {formatCOP(EARLY_FEE)}</b> sobre el valor de tu peinado</span>
+      </div>
+    </li>
+    <li class="sh-item late">
+      <span class="sh-ic" aria-hidden="true"><Icon name="moon" size={20} /></span>
+      <div class="sh-body">
+        <span class="sh-when">Después de las {late}</span>
+        <span class="sh-what"><b>Valor a convenir</b> y cupo sujeto a confirmación</span>
+      </div>
+    </li>
+  </ul>
+  <a class="sh-cta" href={href} target="_blank" rel="noopener">
+    <Icon name="whatsapp" size={18} /> Pedir horario especial
+  </a>
+</aside>
+
+<style>
+  .sh {
+    margin-top: 1.6rem;
+    padding: 1.25rem;
+    border-radius: var(--radius);
+    border: 1px dashed color-mix(in oklab, var(--clay) 45%, transparent);
+    background: color-mix(in oklab, var(--blush) 14%, transparent);
+  }
+  .sh-head h3 {
+    font-size: 1.1rem;
+    margin: 0;
+  }
+  .sh-head p {
+    margin: 0.3rem 0 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .sh-list {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 0.6rem;
+  }
+  .sh-item {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 18px;
+    background: var(--white);
+    border: 1px solid var(--line);
+  }
+  .sh-ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+  }
+  .early .sh-ic {
+    background: color-mix(in oklab, var(--gold) 26%, var(--white));
+    color: color-mix(in oklab, var(--gold) 55%, var(--cocoa));
+  }
+  .late .sh-ic {
+    background: color-mix(in oklab, var(--cocoa) 88%, var(--white));
+    color: var(--cream);
+  }
+  .sh-body {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+  .sh-when {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-wrap: balance;
+  }
+  .sh-what {
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+  .sh-what b {
+    font-family: var(--font-display);
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: var(--clay-deep);
+  }
+  .sh-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    margin-top: 0.7rem;
+    font-weight: 650;
+    font-size: 0.95rem;
+    color: var(--clay-deep);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .sh-cta:hover {
+    color: var(--clay);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .sh-cta:active {
+    transform: scale(0.98);
+  }
+  .compact {
+    margin-top: 1.4rem;
+    padding: 1rem;
+  }
+  .compact .sh-head h3 {
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .compact .sh-head p {
+    font-size: 0.88rem;
+  }
+</style>
