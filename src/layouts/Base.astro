@@ -32,6 +32,9 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
     <meta name="theme-color" content="#f7f0e7" />
     {themed && <script is:inline src="/theme.js" />}
+    <!-- La activación de la transición entre páginas va incrustada: el navegador la necesita antes de que llegue la
+         hoja de estilos. Su hash está en astro.config.mjs (CSP); si se cambia este texto, hay que recalcularlo. -->
+    <style is:inline>@view-transition{navigation:auto}</style>
     <meta name="format-detection" content="telephone=no" />
     <meta name="geo.region" content="CO-CES" />
     <meta name="geo.placename" content="Valledupar" />

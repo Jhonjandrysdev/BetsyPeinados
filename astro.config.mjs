@@ -23,6 +23,10 @@ export default defineConfig({
   security: {
     checkOrigin: true,
     csp: {
+      // Hash del <style> incrustado en Base.astro que activa la transición entre páginas
+      // (`@view-transition{navigation:auto}`). Si cambia ese texto, hay que recalcularlo:
+      // printf '%s' '<texto>' | openssl dgst -sha256 -binary | openssl base64
+      styleDirective: { hashes: ['sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo='] },
       directives: [
         "default-src 'self'",
         `img-src 'self' data: blob: ${SUPABASE_HOST}`.trim(),
