@@ -9,6 +9,7 @@ import WhatsAppFab from '../components/WhatsAppFab.astro';
 import Packages from '../components/Packages.astro';
 import Testimonials from '../components/Testimonials.astro';
 import StickyCta from '../components/StickyCta.astro';
+import SpecialHours from '../components/SpecialHours.astro';
 import { getGallery, getHours, getServices, getSettings } from '../lib/db';
 import { FAQ, WEEKDAYS } from '../lib/defaults';
 import { formatCOP, formatDuration } from '../lib/time';
@@ -388,6 +389,7 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
               ))
             }
           </dl>
+          <SpecialHours whatsapp={s.whatsapp} />
         </div>
         <div class="map reveal" data-delay="1">
           <iframe

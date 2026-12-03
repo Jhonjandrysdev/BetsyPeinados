@@ -82,10 +82,21 @@ export const FAQ = [
     a: 'Sí, según disponibilidad y zona. Al reservar marca "Servicio a domicilio" y escribe tu dirección; el valor del desplazamiento te lo confirmo por WhatsApp.',
   },
   {
+    q: '¿Atiendes muy temprano o de noche?',
+    a: 'Sí. Antes de las 7:00 a. m. el peinado tiene un adicional de $15.000. Después de las 7:00 p. m. el valor y la disponibilidad te los confirmo por WhatsApp.',
+  },
+  {
     q: '¿Con cuánta anticipación debo reservar?',
     a: 'Para grados, bodas y temporadas altas te recomiendo reservar con 1 a 2 semanas. Para peinados del día a día puedes agendar con al menos 12 horas.',
   },
 ];
+
+// ── Horarios especiales (pedido de Betsy, 2026-12-03) ──
+/** Antes de esta hora el peinado lleva un recargo fijo. */
+export const EARLY_BEFORE = '07:00';
+export const EARLY_FEE = 15000;
+/** Después de esta hora el valor y el cupo se acuerdan con Betsy. */
+export const LATE_AFTER = '19:00';
 
 // ── Paquetes por evento (Roast Room, 2026-11-14) ──
 // Precios reales de Betsy (lista del 2026-11-18).
