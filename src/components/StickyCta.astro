@@ -69,6 +69,10 @@ const { href, label = 'Apartar mi fecha', whatsapp } = Astro.props;
       border-radius: 50%;
       background: #1faa59;
       color: #fff;
+      transition: transform 0.14s var(--ease-out);
+    }
+    .sc-wa:active {
+      transform: scale(0.94);
     }
     /* La barra ya trae WhatsApp: se oculta el botón flotante en celular. */
     :global(.fab) {
