@@ -39,8 +39,8 @@ const href = waUrl(whatsapp, `¡Hola Betsy! ✨ Quiero un peinado en horario esp
       </div>
     </li>
   </ul>
-  <a class="sh-cta" href={href} target="_blank" rel="noopener">
-    <Icon name="whatsapp" size={18} /> Pedir horario especial
+  <a class="btn btn-clay sh-cta" href={href} target="_blank" rel="noopener">
+    <Icon name="whatsapp" /> Pedir horario especial
   </a>
 </aside>
 
@@ -118,24 +118,10 @@ const href = waUrl(whatsapp, `¡Hola Betsy! ✨ Quiero un peinado en horario esp
     color: var(--clay-deep);
   }
   .sh-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    margin-top: 0.7rem;
-    font-weight: 650;
-    font-size: 0.95rem;
-    color: var(--clay-deep);
-    text-decoration: none;
-    transition: color 0.2s;
-  }
-  .sh-cta:hover {
-    color: var(--clay);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .sh-cta:active {
-    transform: scale(0.98);
+    width: 100%;
+    margin-top: 0.9rem;
+    padding-inline: 1rem;
+    white-space: nowrap;
   }
   .compact {
     margin-top: 1.4rem;

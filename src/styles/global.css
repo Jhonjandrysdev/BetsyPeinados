@@ -154,6 +154,13 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 90px;
 }
+/* Sitio público sin barra de desplazamiento a la vista (se sigue desplazando igual). El panel la conserva. */
+html:not(:has(body.admin)) {
+  scrollbar-width: none;
+}
+html:not(:has(body.admin))::-webkit-scrollbar {
+  display: none;
+}
 /* Con un visor o diálogo modal abierto, la página de fondo no se desplaza. */
 html.no-scroll,
 html:has(dialog[open]) {

@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   hero_subtitle:
     'Peinados para grados, bodas, quinceañeras y eventos en Valledupar. Ondas, recogidos, trenzas y rizos definidos hechos a tu medida.',
   about:
-    'Soy Betsy, especialista en peinados en Valledupar. Me encanta transformar cada peinado en una pieza única que resalte tu esencia. Trabajo con calma, con productos de calidad y escuchando lo que sueñas para tu día especial.',
+    'Especialista en peinados en Valledupar. Me encanta transformar cada peinado en una pieza única que resalte tu esencia. Trabajo con calma, con productos de calidad y escuchando lo que sueñas para tu día especial.',
   whatsapp: '573000000000',
   phone: '+57 300 000 0000',
   email: 'betsylilianabarrerapelaez@gmail.com',
