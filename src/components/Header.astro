@@ -35,22 +35,28 @@ const links = [
         </nav>
       )
     }
-    {
-      !minimal && (
-        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" data-menu-btn>
-          <span class="sr-only">Abrir menú</span>
-          <Icon name="menu" size={24} />
-        </button>
-      )
-    }
-    {
-      minimal && (
-        <a href="/" class="back">
-          <Icon name="arrow" size={18} />
-          <span>Volver<span class="back-long"> al inicio</span></span>
-        </a>
-      )
-    }
+    <div class="actions">
+      {
+        minimal && (
+          <a href="/" class="back">
+            <Icon name="arrow" size={18} />
+            <span>Volver<span class="back-long"> al inicio</span></span>
+          </a>
+        )
+      }
+      <button class="theme-btn" type="button" aria-label="Cambiar a modo oscuro" data-theme-btn hidden>
+        <Icon name="moon" size={20} class="ic-moon" />
+        <Icon name="sun" size={20} class="ic-sun" />
+      </button>
+      {
+        !minimal && (
+          <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" data-menu-btn>
+            <span class="sr-only">Abrir menú</span>
+            <Icon name="menu" size={24} />
+          </button>
+        )
+      }
+    </div>
   </div>
 </header>
 
@@ -126,6 +132,7 @@ const links = [
     display: flex;
     align-items: center;
     gap: 1.4rem;
+    margin-left: auto;
   }
   .nav ul {
     display: flex;
@@ -173,6 +180,59 @@ const links = [
     color: var(--cream);
     transform: rotate(90deg);
   }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+  }
+  /* Botón de tema: luna en claro, sol en oscuro. Los íconos se cruzan girando un poco. */
+  .theme-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    flex: none;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    color: var(--cocoa);
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, transform 0.16s var(--ease-out);
+  }
+  .theme-btn[hidden] {
+    display: none;
+  }
+  .theme-btn:active {
+    transform: scale(0.94);
+  }
+  .theme-btn :global(svg) {
+    grid-area: 1 / 1;
+    transition: opacity 0.25s ease, transform 0.45s var(--ease-out);
+  }
+  .theme-btn :global(.ic-sun),
+  :global(html[data-theme='dark']) .theme-btn :global(.ic-moon) {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.7);
+  }
+  :global(html[data-theme='dark']) .theme-btn :global(.ic-sun) {
+    opacity: 1;
+    transform: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .theme-btn:hover {
+      border-color: color-mix(in oklab, var(--clay) 55%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theme-btn :global(svg) {
+      transform: none !important;
+    }
+    .theme-btn:active {
+      transform: none;
+    }
+  }
   /* Misma pastilla que el botón de menú del home (borde, fondo blanco). */
   .back {
     display: inline-flex;
@@ -201,6 +261,10 @@ const links = [
   @media (max-width: 940px) {
     .menu-btn {
       display: grid;
+    }
+    .theme-btn {
+      width: 48px;
+      height: 48px;
     }
     .nav {
       position: absolute;

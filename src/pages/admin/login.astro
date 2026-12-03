@@ -64,6 +64,9 @@ const reason = Astro.url.searchParams.get('motivo');
 </Base>
 
 <style>
+  :global(html[data-theme='dark']) .login {
+    background: var(--cream);
+  }
   .login {
     min-height: 100dvh;
     display: grid;

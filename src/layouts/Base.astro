@@ -10,9 +10,11 @@ interface Props {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   image?: string;
   bodyClass?: string;
+  /** Modo oscuro. El panel de administración lo apaga y se queda en claro. */
+  themed?: boolean;
 }
 
-const { title, description, noindex = false, jsonLd, image = '/apple-touch-icon.png', bodyClass } = Astro.props;
+const { title, description, noindex = false, jsonLd, image = '/apple-touch-icon.png', bodyClass, themed = true } = Astro.props;
 const site = Astro.site ?? new URL(Astro.url.origin);
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', site).href;
 const ogImage = new URL(image, site).href;
@@ -29,6 +31,7 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
     <meta name="theme-color" content="#f7f0e7" />
+    {themed && <script is:inline src="/theme.js" />}
     <meta name="format-detection" content="telephone=no" />
     <meta name="geo.region" content="CO-CES" />
     <meta name="geo.placename" content="Valledupar" />
@@ -69,6 +72,34 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         { rootMargin: '0px 0px -4% 0px', threshold: 0 },
       );
       document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+      // Tema: cada botón [data-theme-btn] alterna claro/oscuro, lo guarda y avisa a /theme.js para que lo aplique.
+      const root = document.documentElement;
+      const themeBtns = document.querySelectorAll<HTMLButtonElement>('[data-theme-btn]');
+      const labelTheme = () =>
+        themeBtns.forEach((b) => {
+          const text = root.dataset.theme === 'dark' ? 'Modo claro' : 'Modo oscuro';
+          const span = b.querySelector('[data-theme-text]');
+          if (span) span.textContent = text;
+          else b.setAttribute('aria-label', `Cambiar a ${text.toLowerCase()}`);
+        });
+      themeBtns.forEach((b) => {
+        b.hidden = false;
+        b.addEventListener('click', () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          try {
+            localStorage.setItem('bp-theme', next);
+          } catch {
+            /* almacenamiento bloqueado: vale solo para esta página */
+          }
+          root.classList.add('theme-fade');
+          window.dispatchEvent(new Event('bp-theme'));
+          if (root.dataset.theme !== next) root.dataset.theme = next;
+          labelTheme();
+          setTimeout(() => root.classList.remove('theme-fade'), 350);
+        });
+      });
+      labelTheme();
 
       // Origen de la visita (?src=ig, ?src=reel…): se guarda en la sesión y viaja en el
       // mensaje de WhatsApp y en las notas de la reserva, para saber qué trae clientas.

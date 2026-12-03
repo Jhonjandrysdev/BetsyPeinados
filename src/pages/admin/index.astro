@@ -1280,9 +1280,9 @@ const todayOff = offOf(today);
     margin: 1.25rem 0 1.5rem;
     padding: 0.9rem 1.05rem;
     border-radius: 14px;
-    border: 1px solid #ecd9a8;
-    background: #f7ecd0;
-    color: #6b4d0c;
+    border: 1px solid var(--warn-line);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
     font-size: 0.9rem;
     line-height: 1.5;
   }
@@ -1413,8 +1413,8 @@ const todayOff = offOf(today);
     justify-self: start;
   }
   .ap-dep.ok {
-    background: #e6eadb;
-    color: #3f5a2a;
+    background: var(--ok-bg);
+    color: var(--ok-fg);
   }
   .ap-dep :global(svg) {
     flex: none;
@@ -1423,19 +1423,19 @@ const todayOff = offOf(today);
   /* Estados (color de la barra/fondo de cada cita) */
   .confirmada {
     --ev: var(--sage);
-    --ev-bg: #e6eadb;
+    --ev-bg: var(--ok-bg);
   }
   .pendiente {
     --ev: #a87a14;
-    --ev-bg: #f7ecd0;
+    --ev-bg: var(--warn-bg);
   }
   .completada {
     --ev: #8a7b70;
-    --ev-bg: #efe9e2;
+    --ev-bg: var(--neutral-bg);
   }
   .cancelada {
     --ev: #c4533c;
-    --ev-bg: #f8e1dc;
+    --ev-bg: var(--bad-bg);
   }
 
   /* Botón de nueva cita: en escritorio arriba; en móvil flotante */
@@ -1585,7 +1585,7 @@ const todayOff = offOf(today);
   }
   .cal-nav [aria-current] {
     --b-bg: var(--cocoa);
-    --b-fg: var(--white);
+    --b-fg: var(--cream);
   }
   .flip {
     display: inline-flex;
@@ -1670,8 +1670,8 @@ const todayOff = offOf(today);
     color: var(--accent-text);
   }
   .w-day.today b {
-    background: var(--clay-deep);
-    color: var(--white);
+    background: var(--clay-deep-fill);
+    color: var(--paper);
   }
   .w-body {
     position: relative;
@@ -1695,7 +1695,7 @@ const todayOff = offOf(today);
     position: relative;
     border-left: 1px solid var(--line);
     min-height: calc(var(--hours, 11) * 60 * var(--ppm));
-    background-color: #f6f0e8;
+    background-color: var(--cal-col);
     background-image: linear-gradient(var(--line) 1px, transparent 1px);
     background-size: 100% calc(60 * var(--ppm));
     cursor: pointer;
@@ -1722,13 +1722,13 @@ const todayOff = offOf(today);
   }
   /* Días que ya pasaron: rayado suave, se distinguen de los que vienen */
   .w-col.past {
-    background-color: #efe7dc;
+    background-color: var(--cal-past);
     background-image: linear-gradient(var(--line) 1px, transparent 1px),
       repeating-linear-gradient(-45deg, transparent 0 7px, rgb(42 28 22 / 0.05) 7px 14px);
     background-size: 100% calc(60 * var(--ppm)), auto;
   }
   .w-col.past .open-band {
-    background-color: #f6efe6;
+    background-color: var(--cal-past-open);
     background-image: linear-gradient(var(--line) 1px, transparent 1px),
       repeating-linear-gradient(-45deg, transparent 0 7px, rgb(42 28 22 / 0.04) 7px 14px);
     background-size: 100% calc(60 * var(--ppm)), auto;
@@ -1738,7 +1738,7 @@ const todayOff = offOf(today);
     color: var(--muted);
   }
   .w-col.today .open-band {
-    background-color: #fffdf9;
+    background-color: var(--cal-today);
   }
   .closed-label {
     position: sticky;
@@ -1897,13 +1897,13 @@ const todayOff = offOf(today);
     background: var(--cocoa);
     border-style: solid;
     border-color: var(--cocoa);
-    color: var(--white);
+    color: var(--cream);
   }
   .chip[aria-pressed='true'] b {
-    color: var(--white);
+    color: var(--cream);
   }
   .chip[aria-pressed='true'] small {
-    color: var(--blush);
+    color: color-mix(in oklab, var(--cream) 72%, var(--cocoa));
   }
   .dots {
     display: flex;
@@ -2122,7 +2122,7 @@ const todayOff = offOf(today);
     height: 44px;
     border: 0;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.65);
+    background: var(--glass);
     color: var(--cocoa);
     cursor: pointer;
     transition: background 0.2s, transform 0.2s var(--ease);
@@ -2176,11 +2176,11 @@ const todayOff = offOf(today);
     margin-top: 1rem;
   }
   .ap-tags .tag.plain {
-    background: rgb(255 255 255 / 0.7);
+    background: var(--glass);
   }
   .ap-tags .tag.g {
-    background: #e8eef9;
-    color: #2a4d8f;
+    background: var(--info-bg);
+    color: var(--info-fg);
   }
   .ap-in,
   .new-in {
@@ -2310,10 +2310,10 @@ const todayOff = offOf(today);
     background: var(--cream-2);
   }
   .ap-minor-btn.danger {
-    color: #9c2a1a;
+    color: var(--bad-fg);
   }
   .ap-minor-btn.danger:hover {
-    background: #f8e1dc;
+    background: var(--bad-bg);
   }
   @media (max-width: 480px) {
     .ap-top,
@@ -2333,12 +2333,12 @@ const todayOff = offOf(today);
 
   /* ───────── WhatsApp: confirmación, reagendar y conversación ───────── */
   .tag.ok-wa {
-    background: #dcefdc;
-    color: #24572b;
+    background: var(--ok-bg);
+    color: var(--ok-fg);
   }
   .tag.ask-wa {
-    background: #f7ecd0;
-    color: #6b4d0c;
+    background: var(--warn-bg);
+    color: var(--warn-fg);
   }
   .ap-tags .tag.ok-wa,
   .ap-tags .tag.ask-wa {
@@ -2426,8 +2426,8 @@ const todayOff = offOf(today);
     border-radius: 10px;
     font-size: var(--t-sm);
     font-weight: 600;
-    background: #e6eadb;
-    color: #3f5a2a;
+    background: var(--ok-bg);
+    color: var(--ok-fg);
   }
   :global(.ajax-top) {
     margin: 1rem 0 1.25rem;
@@ -2435,8 +2435,8 @@ const todayOff = offOf(today);
     line-height: 1.45;
   }
   :global(.ajax-msg.err) {
-    background: #fdecea;
-    color: #8a1c12;
+    background: var(--bad-bg);
+    color: var(--bad-fg);
   }
   .move-in[hidden] {
     display: none;
@@ -2446,8 +2446,8 @@ const todayOff = offOf(today);
     margin: 0;
     padding: 0.6rem 0.8rem;
     border-radius: 10px;
-    background: #fdecea;
-    color: #8a1c12;
+    background: var(--bad-bg);
+    color: var(--bad-fg);
     font-size: var(--t-sm);
     font-weight: 600;
   }
@@ -2483,8 +2483,8 @@ const todayOff = offOf(today);
     margin: 0 0 1rem;
     padding: 0.7rem 0.9rem;
     border-radius: var(--r-sm);
-    background: #f6d9d3;
-    color: #7d1f12;
+    background: var(--bad-bg);
+    color: var(--bad-fg);
     font-size: var(--t-sm);
     font-weight: 600;
   }

@@ -50,6 +50,10 @@ const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas
         <a href="/" target="_blank" rel="noopener" class="a-side-link" aria-label="Ver mi página (se abre en otra pestaña)">
           <Icon name="external" size={18} /> <span>Ver mi página</span>
         </a>
+        <button type="button" class="a-side-link" data-theme-btn hidden>
+          <i class="a-theme-ic"><Icon name="moon" size={18} class="ic-moon" /><Icon name="sun" size={18} class="ic-sun" /></i>
+          <span data-theme-text>Modo oscuro</span>
+        </button>
         <form method="post" action="/api/admin/logout">
           <button type="submit" class="a-side-link" aria-label="Cerrar sesión"><Icon name="logout" size={18} /> <span>Salir</span></button>
         </form>
@@ -64,7 +68,9 @@ const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas
           {subtitle && <p class="a-sub">{subtitle}</p>}
           {mobileSub && <p class="a-sub-m">{mobileSub}</p>}
         </div>
-        <div class="a-head-actions"><slot name="actions" /></div>
+        <div class="a-head-actions">
+          <slot name="actions" />
+        </div>
       </header>
       <main class="a-main">
         {
@@ -140,9 +146,49 @@ const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas
 </Base>
 
 <style is:global>
+  html[data-theme='dark'] body.admin {
+    --a-bg: #17100c;
+    --muted: #b09d91;
+    --ok-bg: #26301c;
+    --ok-fg: #c3d6a8;
+    --warn-bg: #3a2e12;
+    --warn-fg: #ecd08a;
+    --warn-line: #5a4a1e;
+    --bad-bg: #44201a;
+    --bad-fg: #f5b9ad;
+    --bad-line: #6a3229;
+    --neutral-bg: #2e241e;
+    --neutral-fg: #cbbcb0;
+    --info-bg: #1d2a44;
+    --info-fg: #b3c8f2;
+    --cal-col: #1c1410;
+    --cal-past: #15100c;
+    --cal-past-open: #1a130f;
+    --cal-today: #2a1e18;
+    --glass: rgb(35 24 19 / 0.8);
+  }
   body.admin {
     --side-w: 248px;
     --a-bg: #f3ebe1;
+    /* Estados: fondo tintado + texto. En oscuro se invierten (fondo profundo, texto claro). */
+    --ok-bg: #e6eadb;
+    --ok-fg: #3f5a2a;
+    --warn-bg: #f7ecd0;
+    --warn-fg: #6b4d0c;
+    --warn-line: #ecd9a8;
+    --bad-bg: #f8e1dc;
+    --bad-fg: #9c2a1a;
+    --bad-line: #ebc3bb;
+    --neutral-bg: #ebe4da;
+    --neutral-fg: #5c4a40;
+    --info-bg: #e8eef9;
+    --info-fg: #2a4d8f;
+    /* Agenda semanal */
+    --cal-col: #f6f0e8;
+    --cal-past: #efe7dc;
+    --cal-past-open: #f6efe6;
+    --cal-today: #fffdf9;
+    --glass: rgb(255 255 255 / 0.68);
     /* Texto: 6 tamaños, mínimo 12 px */
     --t-xs: 0.75rem;
     --t-sm: 0.875rem;
@@ -332,6 +378,25 @@ const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas
   .a-side-link svg {
     flex: none;
   }
+  .a-side-link[hidden] {
+    display: none;
+  }
+  /* Tema: luna en claro, sol en oscuro. */
+  .a-theme-ic {
+    display: grid;
+    flex: none;
+  }
+  .a-theme-ic svg {
+    grid-area: 1 / 1;
+  }
+  .ic-sun,
+  html[data-theme='dark'] .ic-moon {
+    display: none;
+  }
+  html[data-theme='dark'] .ic-sun {
+    display: block;
+  }
+
   .a-side-link:hover {
     background: rgb(255 250 244 / 0.07);
     color: var(--cream);
@@ -665,20 +730,20 @@ const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas
     --b-bg: var(--sand);
   }
   .btn-wa {
-    --b-bg: #e3f1e4;
-    --b-fg: #1e6b34;
+    --b-bg: var(--ok-bg);
+    --b-fg: var(--ok-fg);
     border-color: transparent;
   }
   .btn-wa:hover {
-    --b-bg: #cfe8d2;
+    --b-bg: color-mix(in oklab, var(--ok-fg) 14%, var(--ok-bg));
   }
   .btn-danger {
     --b-bg: transparent;
-    --b-fg: #9c2a1a;
-    border-color: #ebc3bb;
+    --b-fg: var(--bad-fg);
+    border-color: var(--bad-line);
   }
   .btn-danger:hover {
-    --b-bg: #f9e3de;
+    --b-bg: var(--bad-bg);
   }
   .btn-danger-solid {
     --b-bg: #a83a26;
@@ -727,7 +792,7 @@ const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas
     font-family: var(--font-body);
     white-space: nowrap;
     background: var(--sage-soft);
-    color: #3f4a2f;
+    color: var(--ok-fg);
   }
   .tag::before {
     content: '';
@@ -740,16 +805,16 @@ const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas
     display: none;
   }
   .tag.cancelada {
-    background: #f6dcd6;
-    color: #8b2c1b;
+    background: var(--bad-bg);
+    color: var(--bad-fg);
   }
   .tag.completada {
-    background: #ebe4da;
-    color: #5c4a40;
+    background: var(--neutral-bg);
+    color: var(--neutral-fg);
   }
   .tag.pendiente {
-    background: #f6e7c1;
-    color: #6b4f10;
+    background: var(--warn-bg);
+    color: var(--warn-fg);
   }
 
   /* Interruptores (en lugar de checkbox) */
@@ -962,8 +1027,8 @@ const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas
     height: 56px;
     margin: 0 auto 0.75rem;
     border-radius: 50%;
-    background: #f9e3de;
-    color: #a83a26;
+    background: var(--bad-bg);
+    color: var(--bad-fg);
   }
   .c-msg {
     margin: 0 0 1.5rem;

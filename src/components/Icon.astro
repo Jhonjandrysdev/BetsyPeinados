@@ -1,6 +1,6 @@
 ---
 interface Props {
-  name: 'whatsapp' | 'instagram' | 'arrow' | 'clock' | 'pin' | 'calendar' | 'sparkle' | 'check' | 'phone' | 'mail' | 'home' | 'menu' | 'close' | 'chevron' | 'scissors' | 'settings' | 'logout' | 'external' | 'plus' | 'trash' | 'user' | 'grid' | 'list' | 'money' | 'google' | 'upload' | 'ban';
+  name: 'whatsapp' | 'instagram' | 'arrow' | 'clock' | 'pin' | 'calendar' | 'sparkle' | 'check' | 'phone' | 'mail' | 'home' | 'menu' | 'close' | 'chevron' | 'scissors' | 'settings' | 'logout' | 'external' | 'plus' | 'trash' | 'user' | 'grid' | 'list' | 'money' | 'google' | 'upload' | 'ban' | 'sun' | 'moon';
   class?: string;
   size?: number;
 }
@@ -34,6 +34,8 @@ const paths: Record<Props['name'], string> = {
   google: '<path d="M20.5 12.2c0-.6-.1-1.2-.2-1.8H12v3.4h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.6-3.9 2.6-6.5Z"/><path d="M12 21c2.4 0 4.5-.8 5.9-2.2L15 16.6c-.8.5-1.8.9-3 .9-2.3 0-4.3-1.6-5-3.7H4v2.3A9 9 0 0 0 12 21Z"/><path d="M7 13.8a5.4 5.4 0 0 1 0-3.6V7.9H4a9 9 0 0 0 0 8.2l3-2.3Z"/><path d="M12 6.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 4 7.9l3 2.3c.7-2.1 2.7-3.6 5-3.6Z"/>',
   upload: '<path d="M12 15V4M7 9l5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
   ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  moon: '<path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z"/>',
 };
 ---
 

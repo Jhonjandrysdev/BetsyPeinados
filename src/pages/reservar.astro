@@ -266,7 +266,7 @@ const data = {
   }
   .progress li.on span {
     background: var(--clay-ink);
-    color: var(--white);
+    color: var(--paper);
   }
   fieldset {
     border: 0;
@@ -335,7 +335,7 @@ const data = {
   }
   .option input:checked + .option-body {
     border-color: var(--clay);
-    background: #fdeee4;
+    background: color-mix(in oklab, var(--clay) 12%, var(--white));
     box-shadow: 0 0 0 4px color-mix(in oklab, var(--clay) 14%, transparent);
   }
   .option input:checked + .option-body::after {
@@ -443,7 +443,7 @@ const data = {
   }
   .cal-grid :global(button[aria-pressed='true']) {
     background: var(--clay-ink);
-    color: var(--white);
+    color: var(--paper);
   }
   .cal-grid :global(button.today) {
     box-shadow: inset 0 0 0 1.5px var(--blush);
@@ -504,7 +504,7 @@ const data = {
   .slots :global(input:checked + span) {
     background: var(--cocoa);
     border-color: var(--cocoa);
-    color: var(--white);
+    color: var(--cream);
   }
   .slots :global(input:focus-visible + span) {
     outline: 2.5px solid var(--clay);
