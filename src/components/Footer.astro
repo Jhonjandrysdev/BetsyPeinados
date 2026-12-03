@@ -50,10 +50,7 @@ const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURICompone
   </div>
   <div class="wrap legal">
     <span>© {year} {s.business_name} · Hecho con cariño en {s.city}</span>
-    <span class="legal-links">
-      <a href="/privacidad">Privacidad</a>
-      <a href="/admin" rel="nofollow">Admin</a>
-    </span>
+    <a href="/privacidad">Privacidad</a>
   </div>
 </footer>
 
@@ -172,10 +169,6 @@ const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURICompone
     border-top: 1px solid rgb(255 250 244 / 0.12);
     font-size: 0.85rem;
     color: color-mix(in oklab, var(--cream) 62%, transparent);
-  }
-  .legal-links {
-    display: inline-flex;
-    gap: 1.5rem;
   }
   .legal a {
     display: inline-flex;
