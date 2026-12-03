@@ -259,7 +259,16 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
           <div class="pebble p2" aria-hidden="true"></div>
           <div class="pebble p3" aria-hidden="true"></div>
           <div class="pebble p1 photo">
-            <img src="/betsy.webp" alt="Betsy, estilista de Betsy Peinados en Valledupar" width="360" height="450" loading="lazy" decoding="async" />
+            <img
+              src="/betsy.webp"
+              srcset="/betsy-520.webp 520w, /betsy.webp 941w"
+              sizes="(max-width: 900px) 80vw, 430px"
+              alt="Betsy, especialista en peinados en Valledupar"
+              width="941"
+              height="1176"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
           <svg class="about-spark" viewBox="0 0 120 120" aria-hidden="true">
             <path d="M60 6c3 24 13 34 38 38-25 4-35 14-38 38-3-24-13-34-38-38 25-4 35-14 38-38Z"></path>
@@ -358,7 +367,6 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
           <p class="eyebrow">Contacto</p>
           <h2>¿Lista para tu <em>nuevo look</em>?</h2>
           <ul class="contact-list">
-            <li><span class="c-ic"><Icon name="pin" size={18} /></span> <span>{s.address}</span></li>
             <li>
               <span class="c-ic"><Icon name="whatsapp" size={18} /></span>
               <a href={wa('¡Hola Betsy! ✨')} target="_blank" rel="noopener">{s.phone}</a>
@@ -383,8 +391,8 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
         </div>
         <div class="map reveal" data-delay="1">
           <iframe
-            title={`Mapa: ${s.address}`}
-            src={`https://www.google.com/maps?q=${encodeURIComponent(s.maps_query)}&output=embed`}
+            title={`Mapa de ${s.city}`}
+            src={`https://www.google.com/maps?q=${encodeURIComponent(`${s.city}, ${s.region}, Colombia`)}&output=embed`}
             loading="lazy"
             referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>

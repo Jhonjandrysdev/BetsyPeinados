@@ -13,7 +13,6 @@ const explore = [
   { href: '/#galeria', label: 'Galería' },
   { href: '/reservar', label: 'Reservar cita' },
 ];
-const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.maps_query)}`;
 ---
 
 <!-- En celular: la marca arriba y las dos columnas lado a lado. Abajo, la línea legal. -->
@@ -40,9 +39,6 @@ const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURICompone
         </li>
         <li>
           <a href={`https://www.instagram.com/${s.instagram}`} rel="noopener" target="_blank"><Icon name="instagram" size={16} /><span>@{s.instagram}</span></a>
-        </li>
-        <li>
-          <a href={maps} rel="noopener" target="_blank"><Icon name="pin" size={16} /><span>{s.address}</span></a>
         </li>
         {s.home_service && <li><a href="/#domicilio"><Icon name="home" size={16} /><span>A domicilio</span></a></li>}
       </ul>
