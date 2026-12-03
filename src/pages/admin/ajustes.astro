@@ -25,11 +25,9 @@ if (Astro.request.method === 'POST') {
       whatsapp,
       phone: str(fd, 'phone', 30),
       email: str(fd, 'email', 120),
-      address: str(fd, 'address', 160),
       city: str(fd, 'city', 60),
       region: str(fd, 'region', 60),
       instagram,
-      maps_query: str(fd, 'maps_query', 200),
       home_service: bool(fd, 'home_service'),
     });
     return back(HERE, 'ok', 'Datos guardados. Tu página se actualiza en unos minutos.');
@@ -157,10 +155,6 @@ const gReady = googleConfigured();
         <div class="field">
           <label for="ig">Instagram</label><input id="ig" name="instagram" value={s.instagram} maxlength="40" aria-describedby="ig-h" />
           <small class="hint" id="ig-h">Sin @</small>
-        </div>
-        <div class="field"><label for="ad">Dirección</label><input id="ad" name="address" value={s.address} maxlength="160" /></div>
-        <div class="field">
-          <label for="mq">Cómo te encuentran en Google Maps</label><input id="mq" name="maps_query" value={s.maps_query} maxlength="200" placeholder="Ej.: Betsy Peinados, Valledupar" />
         </div>
         <div class="field"><label for="ci">Ciudad</label><input id="ci" name="city" value={s.city} maxlength="60" /></div>
         <div class="field"><label for="rg">Departamento</label><input id="rg" name="region" value={s.region} maxlength="60" /></div>

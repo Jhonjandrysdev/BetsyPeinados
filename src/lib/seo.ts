@@ -18,7 +18,6 @@ export function businessJsonLd(s: SiteSettings, services: Service[], hours: Busi
     currenciesAccepted: 'COP',
     address: {
       '@type': 'PostalAddress',
-      streetAddress: s.address,
       addressLocality: s.city,
       addressRegion: s.region,
       addressCountry: 'CO',
