@@ -15,7 +15,7 @@ const links = [
 
 <header class="site-header" data-header>
   <div class="wrap bar">
-    <a href="/" class="logo" aria-label="Betsy Peinados, inicio">
+    <a href="/" class="logo" aria-label="Betsy Peinados, inicio" data-astro-prefetch>
       <img src="/logo.webp" alt="" width="52" height="52" class="logo-img" />
       <span class="logo-text"><span class="logo-mark">Betsy</span><span class="logo-sub">peinados</span></span>
     </a>
@@ -29,7 +29,7 @@ const links = [
               </li>
             ))}
           </ul>
-          <a href="/reservar" class="btn btn-clay nav-cta">
+          <a href="/reservar" class="btn btn-clay nav-cta" data-astro-prefetch>
             Reservar cita <Icon name="arrow" />
           </a>
         </nav>
@@ -38,7 +38,7 @@ const links = [
     <div class="actions">
       {
         minimal && (
-          <a href="/" class="back">
+          <a href="/" class="back" data-astro-prefetch>
             <Icon name="arrow" size={18} />
             <span>Volver<span class="back-long"> al inicio</span></span>
           </a>
