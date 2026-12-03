@@ -24,9 +24,20 @@ const { number } = Astro.props;
     background: #1faa59;
     color: #fff;
     box-shadow: 0 14px 30px -10px rgb(31 170 89 / 0.7);
-    transition: transform 0.35s var(--ease);
+    transition: transform 0.2s var(--ease-out);
   }
-  .fab:hover {
-    transform: scale(1.08) rotate(-6deg);
+  @media (hover: hover) and (pointer: fine) {
+    .fab:hover {
+      transform: scale(1.06) rotate(-6deg);
+    }
+  }
+  .fab:active {
+    transform: scale(0.95);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fab:hover,
+    .fab:active {
+      transform: none;
+    }
   }
 </style>

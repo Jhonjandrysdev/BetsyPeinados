@@ -839,16 +839,36 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     transition: transform 0.9s var(--ease), background-color 0.6s;
     z-index: -1;
   }
-  .service:hover,
+  /* El levantado es solo para cursor (y para el foco con teclado): en táctil el hover se queda pegado tras tocar. */
   .service:focus-within {
     transform: translateY(-8px);
     box-shadow: var(--shadow-lg);
     border-color: transparent;
   }
-  .service:hover::before,
   .service:focus-within::before {
     transform: scale(4.2) rotate(40deg);
     background: color-mix(in oklab, var(--blush) 34%, var(--white));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .service:hover {
+      transform: translateY(-8px);
+      box-shadow: var(--shadow-lg);
+      border-color: transparent;
+    }
+    .service:hover::before {
+      transform: scale(4.2) rotate(40deg);
+      background: color-mix(in oklab, var(--blush) 34%, var(--white));
+    }
+    .service:hover .idx {
+      color: var(--clay);
+    }
+    .service:hover .service-link {
+      background: var(--clay);
+      transform: scale(1.08);
+    }
+    .service:hover .service-link :global(svg) {
+      transform: rotate(0deg);
+    }
   }
   .service.featured {
     background: linear-gradient(160deg, #fff7ef, #f6e6d7);
@@ -868,7 +888,6 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     -webkit-text-stroke: 1px color-mix(in oklab, var(--clay) 75%, transparent);
     transition: color 0.5s var(--ease);
   }
-  .service:hover .idx,
   .service:focus-within .idx {
     color: var(--clay);
   }
@@ -946,12 +965,10 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     transform: rotate(-45deg);
     transition: transform 0.5s var(--ease);
   }
-  .service:hover .service-link,
   .service:focus-within .service-link {
     background: var(--clay);
     transform: scale(1.08);
   }
-  .service:hover .service-link :global(svg),
   .service:focus-within .service-link :global(svg) {
     transform: rotate(0deg);
   }
@@ -1162,9 +1179,11 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     scroll-snap-align: start;
     transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease), opacity 0.6s var(--ease);
   }
-  .g-item:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 24px 40px -24px rgb(42 28 22 / 0.55);
+  @media (hover: hover) and (pointer: fine) {
+    .g-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 24px 40px -24px rgb(42 28 22 / 0.55);
+    }
   }
   /* ritmo bento: una grande, una alta y dos pequeñas */
   .g-item:nth-child(5n + 1) {
@@ -1578,10 +1597,16 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     overflow: hidden;
     transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease), background-color 0.4s, opacity 0.6s var(--ease);
   }
-  .steps li:hover {
-    transform: translateY(-6px);
-    background: color-mix(in oklab, var(--blush) 30%, var(--cream));
-    box-shadow: var(--shadow);
+  @media (hover: hover) and (pointer: fine) {
+    .steps li:hover {
+      transform: translateY(-6px);
+      background: color-mix(in oklab, var(--blush) 30%, var(--cream));
+      box-shadow: var(--shadow);
+    }
+    .steps li:hover .step-ic {
+      transform: scale(1.08) rotate(-8deg);
+      box-shadow: 0 0 0 8px color-mix(in oklab, var(--blush) 30%, var(--cream)), 0 12px 24px -10px rgb(143 68 41 / 0.8);
+    }
   }
   .step-ic {
     position: relative;
@@ -1595,10 +1620,6 @@ const description = `Peinados profesionales en ${s.city}: ondas, peinados social
     color: var(--white);
     box-shadow: 0 0 0 8px var(--cream), 0 12px 24px -10px rgb(143 68 41 / 0.8);
     transition: transform 0.5s var(--ease), box-shadow 0.4s;
-  }
-  .steps li:hover .step-ic {
-    transform: scale(1.08) rotate(-8deg);
-    box-shadow: 0 0 0 8px color-mix(in oklab, var(--blush) 30%, var(--cream)), 0 12px 24px -10px rgb(143 68 41 / 0.8);
   }
   .num {
     position: absolute;
