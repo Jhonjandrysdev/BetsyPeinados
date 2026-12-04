@@ -71,11 +71,11 @@ export const FAQ = [
   },
   {
     q: '¿Me devuelven el abono si cancelo?',
-    a: 'No. Una vez apartado el cupo no se realizan devoluciones de dinero. Si necesitas cambiar la fecha, escríbeme por WhatsApp con al menos 24 horas y miramos opciones.',
+    a: 'No. Una vez apartado el cupo no hago devoluciones de dinero. Si necesitas cambiar la fecha, escríbeme por WhatsApp con al menos 24 horas de anticipación y miramos opciones.',
   },
   {
     q: '¿Cómo debo llegar con el cabello?',
-    a: 'No realizamos blower, así que tu cabello debe venir limpio y completamente seco, sin aceites ni cremas pesadas. Al reservar te indico cómo prepararlo.',
+    a: 'No hago blower, así que tu cabello debe venir limpio y completamente seco, sin aceites ni cremas pesadas. Al reservar te indico cómo prepararlo.',
   },
   {
     q: '¿Atiendes a domicilio?',
@@ -104,9 +104,9 @@ export const DEPOSIT_PCT = 50;
 export const DEPOSIT_RULE = `Aseguras tu cupo abonando el ${DEPOSIT_PCT}% y enviando el comprobante por WhatsApp. Sin abono no se garantiza la reserva y no hay devoluciones una vez apartado el cupo.`;
 /** Políticas que se muestran al reservar y en la confirmación. */
 export const POLICIES = [
-  'No realizamos blower: tu cabello debe venir limpio y seco (te indicamos cómo prepararlo).',
-  `Para asegurar tu cupo abonas el ${DEPOSIT_PCT}% del servicio: Betsy te confirma el valor y los datos por WhatsApp. Sin abono no se garantiza la reserva.`,
-  'No se realizan devoluciones de dinero una vez apartado el cupo.',
+  'No hago blower: tu cabello debe venir limpio y seco (te indico cómo prepararlo).',
+  `Para asegurar tu cupo abonas el ${DEPOSIT_PCT}% del servicio: te confirmo el valor y los datos por WhatsApp. Sin abono no se garantiza la reserva.`,
+  'No hago devoluciones de dinero una vez apartado el cupo.',
 ];
 export type HairLength = 'corto' | 'medio' | 'extra';
 /** Largos de cabello con su referencia, para que la clienta sepa cuál es el suyo. */

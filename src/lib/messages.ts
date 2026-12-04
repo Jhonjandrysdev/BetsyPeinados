@@ -25,7 +25,7 @@ export const DEFAULT_TEMPLATES: Record<NoticeEvent, string> = {
   cupo_liberado:
     'Hola {nombre} 👋 Como no recibí el comprobante del abono a tiempo, liberé el cupo de {servicio} del {fecha} a las {hora}.\n\nSi aún quieres tu cita, escríbeme por aquí o reserva de nuevo en la web y lo miramos 💖',
   abono:
-    '¡Hola {nombre}! ✅ Recibí tu abono. Tu cita de {servicio} quedó CONFIRMADA para el {fecha} a las {hora} 🎀\n\nRecuerda venir con el cabello limpio y seco (no realizamos blower). ¡Te espero! 💖',
+    '¡Hola {nombre}! ✅ Recibí tu abono. Tu cita de {servicio} quedó CONFIRMADA para el {fecha} a las {hora} 🎀\n\nRecuerda venir con el cabello limpio y seco (no hago blower). ¡Te espero! 💖',
   recordatorio:
     'Hola {nombre} 👋 Te recuerdo tu cita de {servicio} 📅 el {fecha} a las {hora} ⏰ ✨ Recuerda: cabello limpio y seco 💆‍♀️\n\n¿Me confirmas que vienes? 🙌 Si necesitas otra hora, dime y la cambiamos.',
   reagendada: 'Hola {nombre} 👋 Tu cita de {servicio} quedó para el {fecha} a las {hora} ✨ Si no te queda bien, respóndeme por aquí y lo ajustamos 💖',

@@ -59,7 +59,9 @@ export function prettyClock(hhmm: string): string {
 
 export function formatCOP(n: number | null | undefined): string {
   if (n == null) return 'A convenir';
-  return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
+  // «$80.000», sin espacio tras el signo: así se escribe en Colombia y así salen las listas de precios por largo.
+  const abs = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Math.abs(n));
+  return (n < 0 ? '-$' : '$') + abs;
 }
 
 export function formatDuration(min: number): string {

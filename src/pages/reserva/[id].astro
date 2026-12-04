@@ -15,7 +15,7 @@ const appt = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.t
 if (!appt) return Astro.redirect('/reservar', 303);
 
 // La clienta sube el comprobante del abono desde esta misma página.
-let upMsg = Astro.url.searchParams.has('subido') ? '¡Comprobante recibido! Te abrimos WhatsApp para que se lo envíes a Betsy.' : '';
+let upMsg = Astro.url.searchParams.has('subido') ? '¡Comprobante recibido! Te abro WhatsApp para que me lo envíes.' : '';
 let upErr = false;
 if (Astro.request.method === 'POST') {
   upErr = true;
@@ -113,7 +113,7 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
   <main id="contenido" class="wrap ok">
     <div class="intro">
       <div class:list={['seal', { off: cancelled, wait: pending }]} aria-hidden="true"><Icon name={cancelled ? 'close' : pending ? 'clock' : 'check'} size={30} /></div>
-      <h1>{cancelled ? 'Esta cita fue cancelada' : pending ? <>Confirma tu reserva <em>con Betsy</em></> : <>¡Tu cita está <em>confirmada</em>!</>}</h1>
+      <h1>{cancelled ? 'Esta cita fue cancelada' : pending ? <>Confirma tu reserva <em>conmigo</em></> : <>¡Tu cita está <em>confirmada</em>!</>}</h1>
       <p class="lead">
         {
           cancelled
@@ -122,8 +122,8 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
               : 'Si quieres reprogramar, agenda un nuevo horario.'
             : pending
               ? hasReceipt
-                ? `Gracias, ${appt.customer_name.split(' ')[0]}. Ya recibimos tu comprobante: Betsy lo revisa y esta página cambia sola cuando confirme tu cita.`
-                : `Gracias, ${appt.customer_name.split(' ')[0]}. Tu horario quedó separado: envíale tu reserva a Betsy por WhatsApp con el botón verde y ella te confirma el valor y los datos para el abono.`
+                ? `Gracias, ${appt.customer_name.split(' ')[0]}. Ya recibí tu comprobante: lo reviso y esta página cambia sola cuando confirme tu cita.`
+                : `Gracias, ${appt.customer_name.split(' ')[0]}. Tu horario quedó separado: envíame tu reserva por WhatsApp con el botón verde y te confirmo el valor y los datos para el abono.`
               : `Gracias, ${appt.customer_name.split(' ')[0]}. Te espero para dejarte espectacular.`
         }
       </p>
@@ -134,7 +134,7 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
       pending && hasReceipt && (
         <section class="pay">
           <p class="pay-wait">
-            <span class="dot" aria-hidden="true" /> Comprobante en revisión. Esta página cambia sola cuando Betsy confirme tu cita.
+            <span class="dot" aria-hidden="true" /> Comprobante en revisión. Esta página cambia sola cuando confirme tu cita.
           </p>
         </section>
       )
@@ -170,7 +170,7 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
           {price != null && <div><dt>{resumen.exacto ? 'Valor' : 'Valor desde'}</dt><dd>{formatCOP(price)}{travel > 0 && <small class="t-sub">incluye desplazamiento {formatCOP(travel)}</small>}</dd></div>}
           {resumen.abono && <div><dt>{resumen.abono === 'pagado' ? 'Abono pagado' : 'Abono a pagar'}</dt><dd>{formatCOP(deposit)}</dd></div>}
           {saldo != null && <div><dt>Saldo el día de la cita</dt><dd>{formatCOP(saldo)}</dd></div>}
-          {pending && <div><dt>Estado</dt><dd>{hasReceipt ? 'Comprobante en revisión' : 'Por confirmar con Betsy'}</dd></div>}
+          {pending && <div><dt>Estado</dt><dd>{hasReceipt ? 'Comprobante en revisión' : 'Por confirmar conmigo'}</dd></div>}
           <div><dt>A nombre de</dt><dd>{appt.customer_name}</dd></div>
         </dl>
       </div>
@@ -180,12 +180,12 @@ const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
         <aside class="pin" aria-labelledby="pin-t" data-pin data-auto={upMsg && !upErr && hasReceipt ? '1' : undefined}>
           <p class="pin-head">
             <span class="pin-ico" aria-hidden="true"><Icon name="whatsapp" size={18} /></span>
-            <span id="pin-t" class="pin-t">{hasReceipt ? 'Envíale tu comprobante a Betsy' : 'Confirma tu reserva con Betsy'}</span>
+            <span id="pin-t" class="pin-t">{hasReceipt ? 'Envíame tu comprobante' : 'Confírmame tu reserva'}</span>
           </p>
           <p class="pin-sub">Se abre WhatsApp con los datos de tu reserva ya escritos. Solo tienes que enviarlo.</p>
           <div class="pin-acts">
             <a class="btn btn-wa-big" href={wa} target="_blank" rel="noopener" data-send-betsy>
-              <Icon name="whatsapp" /> {hasReceipt ? 'Enviar a Betsy' : 'Confirmar por WhatsApp'}
+              <Icon name="whatsapp" /> {hasReceipt ? 'Enviar por WhatsApp' : 'Confirmar por WhatsApp'}
             </a>
             {hasReceipt && (
               <button type="button" class="btn btn-ghost pin-photo" data-share-photo data-src={`/reserva/${appt.id}/comprobante`} hidden>

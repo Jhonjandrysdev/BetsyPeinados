@@ -54,7 +54,7 @@ const wa = (p: EventPackage) => waUrl(s.whatsapp, waText(p));
           <span>
             {p.price ? (
               <>
-                Apartas con {p.from ? 'desde ' : ''}<strong>{formatCOP(depositOf(p.price))}</strong>
+                Apartas {p.from ? 'desde' : 'con'} <strong>{formatCOP(depositOf(p.price))}</strong>
                 {p.unit ? ` ${p.unit}` : ''} ({DEPOSIT_PCT}%)
               </>
             ) : (
